@@ -4,15 +4,25 @@ import NgiHeader from './ngi-header';
 import WhoWeAre from './who-we-are';
 import Programs from './programs';
 import Courses from './courses';
-import Team from './team';
-import Events from './events';
+import SelectionProcess from './selection-process';
 import CollegesStrip from './colleges-strip';
+import Events from './events';
+import Team from './team';
 import NgiFooter from './ngi-footer';
 import RegistrationModal from './registration-modal';
 import AnnouncementModal from './announcement-modal';
 import WhatsAppCommunityModal from './whatsapp-community-modal';
 
-const NgiMain = () => {
+// `catalog` — programmes, course cards and intake status from Admin →
+// Programs & Courses, read on the server by app/page.jsx (lib/catalog-view.js
+// toSiteCatalog has the shape).
+// `site` — Admin → Website: `hidden` section keys, the `hero` (Who We Are) and
+// the visible selection `processes` (lib/site-view.js toSiteContent). A hidden
+// section is not rendered at all, and the header and footer drop its link, so
+// nothing on the page points at a section that is not there.
+const NgiMain = ({ catalog, site }) => {
+    const hidden = new Set(site?.hidden || []);
+    const shows = (key) => !hidden.has(key);
     const [isRegisterOpen, setIsRegisterOpen] = useState(false);
     // Which intake the form should open on. A program card passes its key; the
     // header / hero buttons pass nothing (or a click event) and get the default.
@@ -90,15 +100,29 @@ const NgiMain = () => {
                 onOpenAnnouncements={handleOpenAnnouncement}
                 onOpenWhatsApp={handleOpenWhatsApp}
                 announcementCount={announcement ? 1 : 0}
+                hiddenSections={site?.hidden}
             />
-            <WhoWeAre onOpenRegister={handleOpenRegister} />
-            <CollegesStrip />
-            <Programs onOpenRegister={handleOpenRegister} />
-            <Courses onOpenRegister={handleOpenRegister} />
-            <Events />
-            <Team />
+            {shows('who-we-are') && <WhoWeAre hero={site?.hero} hiddenSections={site?.hidden} onOpenRegister={handleOpenRegister} />}
+            {shows('colleges') && <CollegesStrip />}
+            {shows('programs') && <Programs programs={catalog.programs} onOpenRegister={handleOpenRegister} />}
+            {shows('courses') && (
+                <Courses
+                    cards={catalog.courseCards}
+                    programs={catalog.programs}
+                    coursesByKey={catalog.coursesByKey}
+                    onOpenRegister={handleOpenRegister}
+                />
+            )}
+            {shows('selection-process') && <SelectionProcess processes={site?.processes} />}
+            {/* Every section has an entry in navItems
+                (components/ngi/ngi-header.jsx) and navLinks
+                (components/ngi/ngi-footer.jsx); both filter on
+                hiddenSections. Removing a section from the code means removing
+                its two nav entries in the same change. */}
+            {shows('events') && <Events />}
+            {shows('team') && <Team />}
             <div id="contact">
-                <NgiFooter />
+                <NgiFooter hiddenSections={site?.hidden} />
             </div>
 
             {/* Student Registration Modal Pop-up */}
@@ -106,6 +130,7 @@ const NgiMain = () => {
                 isOpen={isRegisterOpen}
                 onClose={handleCloseRegister}
                 initialProgramKey={registerProgram}
+                intakes={catalog.intakes}
             />
 
             {/* Announcement Pop-up (auto-opens once; reopen via header bell) */}

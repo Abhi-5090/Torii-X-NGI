@@ -767,11 +767,47 @@ function Lightbox({ state, title, onClose, onStep }) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Empty state                                                         */
+/* ------------------------------------------------------------------ */
+// Shown when no event is published yet. The header nav and the footer both
+// link to #events, so the section stays on the page rather than vanishing and
+// leaving those links pointing at nothing.
+function EventsEmpty({ reduceMotion }) {
+    return (
+        <motion.div
+            className="ngi-events-empty"
+            initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.5 }}
+            transition={{ duration: 0.7, ease: EASE }}
+        >
+            <span className="ngi-events-empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="4.5" width="18" height="16" rx="2.5" />
+                    <path d="M3 9.5h18M8 2.5v4M16 2.5v4" />
+                    <path d="m12 12.6.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z" />
+                </svg>
+            </span>
+            <h3>Our first moments are on their way</h3>
+            <p>
+                Inaugurations, hackathons, project expos and celebrations from the NGI campus will appear here
+                as they happen.
+            </p>
+        </motion.div>
+    );
+}
+
+/* ------------------------------------------------------------------ */
 /* Section                                                             */
 /* ------------------------------------------------------------------ */
 export default function Events() {
     const [eventsData, setEventsData] = useState(builtInEvents);
     const n = eventsData.length;
+    // If every event is hidden or deleted in the admin, the list ends up empty.
+    // `loaded` tells "still asking /api/events" (a placeholder of the same
+    // height, so nothing jumps) from "asked, and there really are none" (the
+    // empty state). With NGI's built-in events it starts settled.
+    const [loaded, setLoaded] = useState(builtInEvents.length > 0);
     const reduceMotion = useReducedMotion();
     const [view, setView] = useState('carousel');
     const [active, setActive] = useState(0);
@@ -794,14 +830,20 @@ export default function Events() {
     useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
 
     // Auto-play only while the section is on screen; warm up the covers the
-    // first time it comes close.
+    // first time it comes close. The section is always rendered (even with no
+    // events) so this ref exists on mount — an early `return null` here once
+    // meant events arriving later from the database never got an observer, and
+    // the carousel sat still. Covers are read from the live list, not the
+    // built-in file, for the same reason.
+    const warmedRef = useRef(false);
     useEffect(() => {
         const el = sectionRef.current;
         if (!el || typeof IntersectionObserver === 'undefined') return undefined;
         const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.35 });
         const warm = new IntersectionObserver(([entry]) => {
             if (!entry.isIntersecting) return;
-            decodeAll(builtInEvents.map((e) => srcOf(e.cover)));
+            warmedRef.current = true;
+            decodeAll(listRef.current.map((e) => srcOf(e.cover)));
             warm.disconnect();
         }, { rootMargin: '600px 0px' });
         io.observe(el);
@@ -838,8 +880,11 @@ export default function Events() {
                 setEventsData(merged);
                 setActive(ai >= 0 ? ai : 0);
                 setSelected(si >= 0 ? si : 0);
+                // Already scrolled near the section before the list arrived.
+                if (warmedRef.current) decodeAll(merged.map((e) => srcOf(e.cover)));
             })
-            .catch(() => { /* the built-in events still show */ });
+            .catch(() => { /* the built-in events still show */ })
+            .finally(() => { if (!cancelled) setLoaded(true); });
         return () => { cancelled = true; };
     }, []);
 
@@ -919,8 +964,6 @@ export default function Events() {
     }, []);
     const closeLightbox = useCallback(() => setLightbox(null), []);
 
-    if (!n) return null;
-
     return (
         <section id="events" className="ngi-events" ref={sectionRef}>
             <span className="ngi-events-glow ngi-events-glow-1" aria-hidden="true" />
@@ -941,7 +984,9 @@ export default function Events() {
                     </p>
                 </motion.div>
 
-                {view === 'carousel' ? (
+                {!n ? (
+                    loaded ? <EventsEmpty reduceMotion={reduceMotion} /> : <div className="ngi-events-pending" aria-hidden="true" />
+                ) : view === 'carousel' ? (
                     <EventsCarousel
                         eventsData={eventsData}
                         active={active}
@@ -971,7 +1016,9 @@ export default function Events() {
                 )}
             </div>
 
-            <Lightbox state={lightbox} title={eventsData[selected].title} onClose={closeLightbox} onStep={stepLightbox} />
+            {n > 0 && (
+                <Lightbox state={lightbox} title={eventsData[selected]?.title} onClose={closeLightbox} onStep={stepLightbox} />
+            )}
         </section>
     );
 }

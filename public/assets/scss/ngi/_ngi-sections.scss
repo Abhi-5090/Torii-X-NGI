@@ -7744,3 +7744,2583 @@
   .ngi-type-char { animation: none; }
   .ngi-type-caret { display: none; }
 }
+
+// ===============================================================
+// Ported from VVITU × ToriiMinds (2026-12-04): admin-managed website
+// ===============================================================
+
+// Ordinal superscript — "2nd Year" renders as 2ⁿᵈ (components/ngi/ordinal.jsx).
+.ngi-ord-sup {
+  font-size: 0.65em;
+  font-weight: 700;
+  line-height: 0;
+  vertical-align: super;
+  margin-left: 0.5px;
+  letter-spacing: 0.2px;
+}
+
+// Qualified to match the nested base (.ngi-program-card .ngi-program-btn
+// .ngi-program-btn--register, 0,3,0) — a flat selector here would lose and
+// the button would stay green while being unclickable (§8.4b).
+.ngi-program-card .ngi-program-btn.ngi-program-btn--register.is-disabled,
+.ngi-program-card .ngi-program-btn.ngi-program-btn--register.is-disabled:hover {
+  background: var(--ngi-bg-section-alt);
+  color: var(--ngi-muted);
+  border-color: var(--ngi-border);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.85;
+  transform: none;
+}
+
+
+// ===============================================================
+// SELECTION PROCESS — the shortlist funnel
+// ---------------------------------------------------------------
+// Single column at every width (see the note in selection-process.jsx
+// for why), with the rail capped at a readable measure and centred.
+// The funnel is carried by three things that move together:
+//   1. .ngi-sp-funnel — a tapering wash behind the cards
+//   2. .tier-N on each item — pulls the card's right edge in
+//   3. the spine thinning past each gate
+// All three read the same tier number from the data file, so a stage
+// added or reordered cannot desync them.
+// ===============================================================
+.ngi-sp {
+  position: relative;
+  // Top gutter halved to meet the Courses section, which gave up the same
+  // amount — see the note there. The bottom keeps its full gutter because
+  // the footer below is a hard colour change, not a continuation.
+  padding: 46px 0 92px;
+  background: var(--ngi-bg-body);
+  overflow: hidden;
+  font-family: var(--ngi-font-primary);
+
+  @media (max-width: 767px) {
+    padding: 34px 0 64px;
+  }
+}
+
+// The two static .ngi-sp-glow blobs that used to sit here were replaced by
+// the animated .ngi-sp-ambient layer at the bottom of this file, which
+// carries the same two washes plus the radar rings and wave bands.
+
+.ngi-sp-container {
+  position: relative;
+  z-index: 1;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px;
+
+  @media (max-width: 575px) {
+    padding: 0 16px;
+  }
+}
+
+// ── The "8 stages / 3 rounds / 3 gates" strip under the heading ──
+.ngi-sp-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin: -6px 0 44px;
+  font-size: 13px;
+  color: var(--ngi-body-alt);
+
+  strong {
+    font-family: var(--ngi-font-heading);
+    font-size: 17px;
+    color: var(--ngi-primary);
+    margin-right: 5px;
+  }
+
+  i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--ngi-border);
+  }
+
+  @media (max-width: 575px) {
+    gap: 8px 12px;
+    margin-bottom: 32px;
+    font-size: 12.5px;
+
+    i { display: none; }
+  }
+}
+
+// ── Rail ──────────────────────────────────────────────────────
+.ngi-sp-rail {
+  position: relative;
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+// The tapering wash: full width at the top, pulled in on the right by the
+// bottom, echoing the card insets below.
+.ngi-sp-funnel {
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  left: 26px;
+  right: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 28px;
+  background: linear-gradient(
+    180deg,
+    var(--ngi-bg-coral-tint) 0%,
+    var(--ngi-bg-warm-offwhite) 48%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0.75;
+  clip-path: polygon(0% 0%, 100% 0%, 88% 100%, 0% 100%);
+
+  @media (max-width: 767px) {
+    left: 18px;
+    // Gentler taper on a phone: the cards cannot afford to lose much width.
+    clip-path: polygon(0% 0%, 100% 0%, 94% 100%, 0% 100%);
+  }
+}
+
+// ── Spine ─────────────────────────────────────────────────────
+.ngi-sp-spine {
+  position: absolute;
+  top: 26px;
+  bottom: 26px;
+  left: 25px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--ngi-border);
+  // Was overflow: hidden. The fill is pill-shaped in its own right, and the
+  // comet head riding its bottom edge has to glow outside a 3px rail.
+  overflow: visible;
+  z-index: 1;
+
+  @media (max-width: 767px) {
+    left: 17px;
+    width: 2.5px;
+  }
+}
+
+.ngi-sp-spine-fill {
+  display: block;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--ngi-gradient-primary);
+  will-change: height;
+}
+
+// framer-motion refuses to drive a scroll-linked value when the visitor has
+// asked for reduced motion — it leaves this frozen at 0%, so the spine reads as
+// a dead grey line for the whole section. Its own useReducedMotion() hook
+// returns null here rather than true, so this cannot be branched in JS; the
+// browser's media query is the only reliable signal. !important is required to
+// beat the inline style framer-motion writes, and is the whole reason it exists.
+@media (prefers-reduced-motion: reduce) {
+  .ngi-sp-spine-fill {
+    height: 100% !important;
+  }
+}
+
+// ── Items ─────────────────────────────────────────────────────
+.ngi-sp-list {
+  position: relative;
+  z-index: 2;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ngi-sp-item {
+  position: relative;
+
+  + .ngi-sp-item { margin-top: 26px; }
+
+  @media (max-width: 767px) {
+    + .ngi-sp-item { margin-top: 20px; }
+  }
+}
+
+// The funnel's second expression: each tier past a gate pulls the card's right
+// edge in. Desktop only — on a phone that width is needed for the content, and
+// the tapering backdrop plus the gates carry the idea on their own.
+@media (min-width: 768px) {
+  .ngi-sp-item.tier-1 .ngi-sp-card { margin-right: 34px; }
+  .ngi-sp-item.tier-2 .ngi-sp-card { margin-right: 68px; }
+  .ngi-sp-item.tier-3 .ngi-sp-card { margin-right: 102px; }
+}
+
+.ngi-sp-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+
+  @media (max-width: 767px) {
+    gap: 12px;
+  }
+}
+
+// ── Node ──────────────────────────────────────────────────────
+.ngi-sp-node {
+  position: relative;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--ngi-bg-body);
+  border: 2px solid var(--ngi-border);
+  color: var(--ngi-body-alt);
+  box-shadow: var(--ngi-shadow-neutral);
+  transition: border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+
+  @media (max-width: 767px) {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+.ngi-sp-node-icon {
+  display: inline-flex;
+
+  svg { width: 22px; height: 22px; }
+
+  @media (max-width: 767px) {
+    svg { width: 17px; height: 17px; }
+  }
+}
+
+// The step number rides on the node's shoulder at desktop width; on a phone the
+// card's own inline number carries it and this one is hidden to save room.
+.ngi-sp-node-step {
+  position: absolute;
+  top: -7px;
+  right: -9px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--ngi-primary);
+  color: var(--ngi-white);
+  font-family: var(--ngi-font-heading);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  box-shadow: 0 4px 10px rgba(226, 84, 76, 0.32); // --ngi-primary
+
+  @media (max-width: 767px) { display: none; }
+}
+
+// An assessment round gets the accent node; the final stage gets the full fill.
+.ngi-sp-item.is-accent .ngi-sp-node {
+  border-color: rgba(226, 84, 76, 0.42); // --ngi-primary
+  color: var(--ngi-primary);
+}
+
+.ngi-sp-item.is-final .ngi-sp-node {
+  border-color: transparent;
+  background: var(--ngi-gradient-primary);
+  color: var(--ngi-white);
+  box-shadow: var(--ngi-shadow-coral-glow);
+}
+
+// ── Card ──────────────────────────────────────────────────────
+.ngi-sp-card {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--ngi-bg-body);
+  border: 1px solid var(--ngi-border);
+  border-radius: var(--ngi-radius-big);
+  padding: 20px 22px;
+  box-shadow: var(--ngi-shadow-card);
+  transition: margin-right 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+
+  @media (max-width: 767px) {
+    padding: 16px 16px 17px;
+    border-radius: var(--ngi-radius);
+  }
+}
+
+.ngi-sp-item.is-accent .ngi-sp-card {
+  border-color: rgba(226, 84, 76, 0.26); // --ngi-primary
+}
+
+.ngi-sp-item.is-final .ngi-sp-card {
+  border-color: rgba(226, 84, 76, 0.4); // --ngi-primary
+  background: linear-gradient(180deg, var(--ngi-bg-coral-tint) 0%, var(--ngi-bg-body) 70%);
+}
+
+.ngi-sp-card-head { margin-bottom: 12px; }
+
+.ngi-sp-kicker {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: var(--ngi-primary);
+}
+
+.ngi-sp-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ngi-heading);
+
+  @media (max-width: 767px) { font-size: 16.5px; }
+}
+
+// Mirrors the node badge, which is hidden below 768px.
+.ngi-sp-title-step {
+  display: none;
+  margin-right: 8px;
+  color: var(--ngi-primary);
+  font-family: var(--ngi-font-heading);
+
+  @media (max-width: 767px) { display: inline; }
+}
+
+// ── Badges (mode / duration / pattern) ────────────────────────
+.ngi-sp-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 13px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 7px 12px;
+    border-radius: 10px;
+    background: var(--ngi-bg-section);
+    border: 1px solid var(--ngi-border);
+  }
+
+  small {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--ngi-muted);
+  }
+
+  strong {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ngi-heading-alt);
+  }
+
+  @media (max-width: 575px) {
+    gap: 6px;
+
+    li { padding: 6px 10px; }
+    strong { font-size: 12.5px; }
+  }
+}
+
+.ngi-sp-summary {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.62;
+  color: var(--ngi-body);
+
+  @media (max-width: 767px) { font-size: 13.5px; }
+}
+
+// ── Topic / skill chips ───────────────────────────────────────
+.ngi-sp-chips {
+  margin-bottom: 12px;
+
+  .ngi-sp-chips-label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--ngi-muted);
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--ngi-bg-coral-tint);
+    border: 1px solid rgba(226, 84, 76, 0.18); // --ngi-primary
+    color: var(--ngi-primary);
+    font-size: 12px;
+    font-weight: 600;
+  }
+}
+
+// ── Note / outcome / channels ─────────────────────────────────
+.ngi-sp-note,
+.ngi-sp-outcome {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 12.8px;
+  line-height: 1.55;
+
+  svg { flex: 0 0 auto; margin-top: 2px; }
+}
+
+.ngi-sp-note {
+  color: var(--ngi-body-alt);
+  svg { color: var(--ngi-muted); }
+}
+
+.ngi-sp-outcome {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--ngi-bg-coral-tint);
+  color: var(--ngi-heading-alt);
+  font-weight: 600;
+  svg { color: var(--ngi-primary); }
+}
+
+.ngi-sp-channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: var(--ngi-bg-section);
+    border: 1px dashed var(--ngi-border-bootstrap);
+    color: var(--ngi-body-alt);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+}
+
+.ngi-sp-note:last-child,
+.ngi-sp-outcome:last-child,
+.ngi-sp-channels:last-child { margin-bottom: 0; }
+
+// ── Gate band ─────────────────────────────────────────────────
+// The moment the field narrows. Sits across the rail above the stage it guards,
+// indented to clear the spine so the line never runs through the text.
+.ngi-sp-gate {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 16px 70px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: var(--ngi-bg-footer);
+  color: var(--ngi-white);
+  font-size: 12.2px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+
+  svg { flex: 0 0 auto; color: var(--ngi-tertiary); }
+
+  // On a phone the band runs the full width of the rail, crossing the spine
+  // rather than sitting beside it. That is the clearer reading of a gate — the
+  // path is blocked, not annotated — and it buys back the 48px the node column
+  // would otherwise take, which the longest gate line needs at 320px.
+  @media (max-width: 767px) {
+    margin: 0 0 12px;
+    padding: 9px 13px;
+    font-size: 11.4px;
+    line-height: 1.45;
+    border-radius: var(--ngi-radius);
+    align-items: flex-start;
+
+    svg { margin-top: 2px; }
+  }
+}
+
+// A little extra air before each gate, so the narrowing reads as a beat.
+// Keyed on the gate itself (.has-gate), not on tier or position: stages are
+// edited in Admin → Website, so "the 7th item" no longer means anything.
+.ngi-sp-item.has-gate { margin-top: 38px; }
+
+@media (max-width: 767px) {
+  .ngi-sp-item.has-gate { margin-top: 28px; }
+}
+
+// ===============================================================
+// SELECTION PROCESS — MOTION
+// ---------------------------------------------------------------
+// Three layers, quietest first:
+//
+//   1. AMBIENT  (.ngi-sp-ambient) — a drifting dot grid, three blurred
+//      orbs, three radar-ring clusters and two wave bands. None of it
+//      competes with the text; it exists so a 2,600px scroll through
+//      eight stages does not read as a static document.
+//   2. SCROLL-LINKED (.ngi-sp-spine-fill::after) — a comet head riding
+//      the bottom edge of the scroll-filled spine.
+//   3. ON-REACH (.ngi-sp-item.is-inview) — whichever stage is nearest
+//      the middle of the screen. Its node wobbles once then pulses rings,
+//      its card takes the accent border, a sheen sweeps across it and an
+//      accent bar grows down its left edge. Exactly one at a time;
+//      selection-process.jsx picks it by distance to the viewport centre.
+//
+// Everything animates transform / opacity only, so it composites on the
+// GPU and never triggers layout. The ambient layer is paused until the
+// section is on screen (.is-live comes from an IntersectionObserver), and
+// the whole lot is disarmed under prefers-reduced-motion at the bottom.
+//
+// SPECIFICITY (CLAUDE.md 8.4b): the .is-inview rules are (0,3,0), the same
+// weight as the .is-accent / .is-final rules above, and are appended after
+// them so they win on source order. Anything that must not stamp on the
+// final stage gradient is qualified with :not(.is-final).
+// ===============================================================
+
+// ── Ambient layer ─────────────────────────────────────────────
+.ngi-sp-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+// The same dot matrix the Courses section runs, at the same 28px tile and
+// the same drift. Two sections sharing one moving texture is what carries
+// the eye across the (now much shorter) gutter between them.
+.ngi-sp-ambient::before {
+  content: '';
+  position: absolute;
+  inset: -40px;
+  background-image: radial-gradient(circle, rgba(226, 84, 76, 0.07) 1.2px, transparent 1.2px); // --ngi-primary
+  background-size: 28px 28px;
+  opacity: 0.85;
+  will-change: transform;
+  animation: ngiDotDrift 26s linear infinite;
+}
+
+// Defined once here, at root, and shared by both sections. One tile of
+// travel per cycle, so the loop point is invisible.
+@keyframes ngiDotDrift {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(28px, 28px, 0); }
+}
+
+// An eight-stage section is taller than three viewports, so without this
+// the ambient animations would run for most of the page rather than the
+// part anyone is actually looking at. Costs one class toggle.
+.ngi-sp:not(.is-live) .ngi-sp-ambient *,
+.ngi-sp:not(.is-live) .ngi-sp-ambient::before,
+.ngi-sp:not(.is-live) .ngi-sp-spine-fill::after {
+  animation-play-state: paused;
+}
+
+// ── Drifting orbs ─────────────────────────────────────────────
+.ngi-sp-orb {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  filter: blur(90px);
+  will-change: transform;
+}
+
+.ngi-sp-orb-1 {
+  top: -150px;
+  left: -170px;
+  width: 460px;
+  height: 460px;
+  background: radial-gradient(circle, rgba(226, 84, 76, 0.18) 0%, transparent 70%); // --ngi-primary
+  animation: ngiSpDriftA 27s ease-in-out infinite;
+}
+
+.ngi-sp-orb-2 {
+  top: 34%;
+  right: -190px;
+  width: 520px;
+  height: 520px;
+  background: radial-gradient(circle, rgba(242, 166, 59, 0.17) 0%, transparent 70%); // --ngi-tertiary
+  animation: ngiSpDriftB 33s ease-in-out infinite;
+}
+
+.ngi-sp-orb-3 {
+  bottom: -130px;
+  left: 14%;
+  width: 420px;
+  height: 420px;
+  background: radial-gradient(circle, rgba(237, 114, 54, 0.14) 0%, transparent 70%); // --ngi-secondary
+  animation: ngiSpDriftC 30s ease-in-out infinite;
+}
+
+@keyframes ngiSpDriftA {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  34%      { transform: translate3d(70px, 54px, 0) scale(1.09); }
+  67%      { transform: translate3d(-34px, 96px, 0) scale(0.94); }
+}
+
+@keyframes ngiSpDriftB {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  30%      { transform: translate3d(-78px, -46px, 0) scale(0.92); }
+  65%      { transform: translate3d(-30px, 70px, 0) scale(1.1); }
+}
+
+@keyframes ngiSpDriftC {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  40%      { transform: translate3d(86px, -40px, 0) scale(1.06); }
+  72%      { transform: translate3d(26px, -84px, 0) scale(0.96); }
+}
+
+// ── Radar rings ───────────────────────────────────────────────
+// Circles expanding out of a point and fading, three per cluster offset by
+// a third of the cycle so each cluster emits continuously rather than in
+// bursts. The cluster itself is a zero-size anchor, so `top`/`left` place
+// the centre of the radiation exactly.
+.ngi-sp-radar {
+  position: absolute;
+  display: block;
+  width: 0;
+  height: 0;
+
+  i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--ngi-sp-radar-size);
+    height: var(--ngi-sp-radar-size);
+    margin: calc(var(--ngi-sp-radar-size) / -2) 0 0 calc(var(--ngi-sp-radar-size) / -2);
+    border-radius: 50%;
+    border: 1.5px solid rgba(226, 84, 76, 0.3); // --ngi-primary
+    opacity: 0;
+    will-change: transform, opacity;
+    animation: ngiSpRadar 9s cubic-bezier(0.22, 0.61, 0.3, 1) infinite;
+  }
+
+  i:nth-child(2) { animation-delay: 3s; }
+  i:nth-child(3) { animation-delay: 6s; }
+}
+
+.ngi-sp-radar-a { --ngi-sp-radar-size: 320px; top: 15%; left: 7%; }
+.ngi-sp-radar-b { --ngi-sp-radar-size: 420px; top: 54%; right: 9%; }
+.ngi-sp-radar-c { --ngi-sp-radar-size: 260px; top: 84%; left: 18%; }
+
+@keyframes ngiSpRadar {
+  0%   { transform: scale(0.16); opacity: 0; }
+  14%  { opacity: 0.9; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+// ── Wave bands ────────────────────────────────────────────────
+// Each path is drawn over six periods inside a 1440-wide viewBox and slid
+// left by exactly one period, so the loop point is pixel-identical and
+// invisible. Two different periods and speeds give a parallax.
+.ngi-sp-waves {
+  position: absolute;
+  left: 0;
+  bottom: -12px;
+  width: 100%;
+  height: 215px;
+  pointer-events: none;
+  // The band is solid down to the section edge, which met the footer as a
+  // hard horizontal line. Dissolving the lower half turns it into a horizon.
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 1) 48%, rgba(0, 0, 0, 0) 100%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 1) 48%, rgba(0, 0, 0, 0) 100%);
+}
+
+.ngi-sp-wave {
+  will-change: transform;
+}
+
+.ngi-sp-wave-1 {
+  fill: rgba(226, 84, 76, 0.055); // --ngi-primary
+  animation: ngiSpWaveA 26s linear infinite;
+}
+
+.ngi-sp-wave-2 {
+  fill: rgba(242, 166, 59, 0.07); // --ngi-tertiary
+  animation: ngiSpWaveB 18s linear infinite;
+}
+
+@keyframes ngiSpWaveA {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-480px); }
+}
+
+@keyframes ngiSpWaveB {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-360px); }
+}
+
+// Lighter on a phone: three blurred orbs plus three ring clusters is more
+// compositing than a mid-range handset should spend on decoration.
+@media (max-width: 767px) {
+  .ngi-sp-orb { filter: blur(66px); }
+  .ngi-sp-orb-1 { width: 300px; height: 300px; top: -110px; left: -120px; }
+  .ngi-sp-orb-2 { width: 330px; height: 330px; right: -140px; }
+  .ngi-sp-orb-3 { display: none; }
+  .ngi-sp-radar-c { display: none; }
+  .ngi-sp-radar-a { --ngi-sp-radar-size: 230px; }
+  .ngi-sp-radar-b { --ngi-sp-radar-size: 270px; }
+  .ngi-sp-waves { height: 150px; }
+}
+
+// ── Comet head on the scroll-linked spine ─────────────────────
+// Parented to the fill, so it rides the fill's bottom edge for free and
+// needs no second scroll subscription.
+.ngi-sp-spine-fill {
+  position: relative;
+}
+
+.ngi-sp-spine-fill::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  margin: 0 0 -5px -5px;
+  border-radius: 50%;
+  background: var(--ngi-primary);
+  // Both rgba()s are --ngi-primary; a glow has to be translucent.
+  box-shadow: 0 0 0 5px rgba(226, 84, 76, 0.14), 0 0 17px 3px rgba(226, 84, 76, 0.45);
+  animation: ngiSpComet 2.2s ease-in-out infinite;
+}
+
+@keyframes ngiSpComet {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%      { transform: scale(1.34); opacity: 0.7; }
+}
+
+// ── On-reach: the stage at mid-screen ─────────────────────────
+.ngi-sp-node {
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.3s ease,
+    background-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.35s ease;
+}
+
+// Two rings so the pulse is continuous rather than a single breath.
+.ngi-sp-node::before,
+.ngi-sp-node::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid var(--ngi-primary);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ngi-sp-item.is-inview .ngi-sp-node {
+  border-color: var(--ngi-primary);
+  color: var(--ngi-primary);
+  box-shadow: var(--ngi-shadow-coral-glow);
+  transform: scale(1.07);
+}
+
+// :not(.is-final) so the final stage keeps its gradient fill — it is the
+// one node that is already solid coral and must not go back to a tint.
+.ngi-sp-item.is-inview:not(.is-final) .ngi-sp-node {
+  background-color: var(--ngi-bg-coral-tint);
+}
+
+.ngi-sp-item.is-inview .ngi-sp-node::before {
+  animation: ngiSpRipple 2.6s ease-out infinite;
+}
+
+.ngi-sp-item.is-inview .ngi-sp-node::after {
+  animation: ngiSpRipple 2.6s ease-out 1.3s infinite;
+}
+
+@keyframes ngiSpRipple {
+  0%   { transform: scale(1); opacity: 0.55; }
+  70%  { opacity: 0; }
+  100% { transform: scale(2.15); opacity: 0; }
+}
+
+// The one-shot "this one is yours now" tell. A literal shake would be
+// cheap on a page about an exam, so it is a short damped wobble on the
+// icon only — the node itself stays put and keeps the rings centred.
+.ngi-sp-item.is-inview .ngi-sp-node-icon {
+  animation: ngiSpWobble 0.66s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes ngiSpWobble {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  15%      { transform: rotate(-8deg) scale(1.1); }
+  33%      { transform: rotate(7deg) scale(1.12); }
+  52%      { transform: rotate(-4.5deg) scale(1.07); }
+  72%      { transform: rotate(2.5deg) scale(1.03); }
+}
+
+.ngi-sp-item.is-inview .ngi-sp-node-step {
+  animation: ngiSpBadgePop 0.66s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes ngiSpBadgePop {
+  0%   { transform: scale(1); }
+  45%  { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+// ── Active card ───────────────────────────────────────────────
+.ngi-sp-card {
+  position: relative;
+  overflow: hidden;
+  transition:
+    margin-right 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.35s ease,
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+// Accent bar, growing out of the middle of the left edge in both
+// directions — it reads as the card being "picked up" by the spine.
+.ngi-sp-card::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 3px;
+  height: 0;
+  border-radius: 0 3px 3px 0;
+  background: var(--ngi-gradient-primary);
+  transform: translateY(-50%);
+  transition: height 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+// One sweep across the card as it becomes active. Coral, not white: a
+// white sheen on a near-white surface measured ~6% contrast on the Coming
+// Soon plate and was invisible. This has something to be brighter than.
+.ngi-sp-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -45%;
+  width: 45%;
+  opacity: 0;
+  pointer-events: none;
+  // All three stops are --ngi-primary, faded in and out across the sweep.
+  background: linear-gradient(100deg, rgba(226, 84, 76, 0) 0%, rgba(226, 84, 76, 0.11) 50%, rgba(226, 84, 76, 0) 100%);
+}
+
+.ngi-sp-item.is-inview .ngi-sp-card {
+  border-color: rgba(226, 84, 76, 0.45); // --ngi-primary
+  box-shadow: var(--ngi-shadow-coral-glow);
+  transform: translateY(-3px);
+}
+
+.ngi-sp-item.is-inview .ngi-sp-card::before { height: 100%; }
+
+.ngi-sp-item.is-inview .ngi-sp-card::after {
+  animation: ngiSpSheen 1.15s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+
+@keyframes ngiSpSheen {
+  0%   { left: -45%; opacity: 0; }
+  18%  { opacity: 1; }
+  82%  { opacity: 1; }
+  100% { left: 102%; opacity: 0; }
+}
+
+// ── Active gate band ──────────────────────────────────────────
+.ngi-sp-gate {
+  transition: box-shadow 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ngi-sp-item.is-inview .ngi-sp-gate {
+  box-shadow: 0 12px 30px rgba(11, 15, 23, 0.22); // --ngi-bg-footer
+  transform: translateY(-2px);
+}
+
+// The chevrons bob downward — the gate says "the path narrows here", so
+// the motion points the same way the reader is going.
+.ngi-sp-item.is-inview .ngi-sp-gate svg {
+  animation: ngiSpGateNudge 1.7s ease-in-out infinite;
+}
+
+@keyframes ngiSpGateNudge {
+  0%, 100% { transform: translateY(0); opacity: 1; }
+  50%      { transform: translateY(3px); opacity: 0.6; }
+}
+
+// ── prefers-reduced-motion ────────────────────────────────────
+// The colour highlight stays — it is a static state change and it is the
+// part that actually helps you keep your place. Everything that travels,
+// pulses or loops is switched off, including the ambient layer, which is
+// left visible as still decoration rather than removed.
+@media (prefers-reduced-motion: reduce) {
+  .ngi-sp-ambient *,
+  .ngi-sp-ambient::before,
+  .ngi-sp-spine-fill::after,
+  .ngi-sp-item.is-inview .ngi-sp-node::before,
+  .ngi-sp-item.is-inview .ngi-sp-node::after,
+  .ngi-sp-item.is-inview .ngi-sp-node-icon,
+  .ngi-sp-item.is-inview .ngi-sp-node-step,
+  .ngi-sp-item.is-inview .ngi-sp-card::after,
+  .ngi-sp-item.is-inview .ngi-sp-gate svg,
+  .ngi-courses::before {
+    animation: none;
+  }
+
+  .ngi-sp-item.is-inview .ngi-sp-node,
+  .ngi-sp-item.is-inview .ngi-sp-card,
+  .ngi-sp-item.is-inview .ngi-sp-gate {
+    transform: none;
+  }
+
+  .ngi-sp-node,
+  .ngi-sp-card,
+  .ngi-sp-card::before,
+  .ngi-sp-gate {
+    transition: none;
+  }
+}
+
+// ===============================================================
+
+// ── Selection process: a badge carrying a status (registration closed) ──
+// Base is `.ngi-sp-badges li` (0,1,1); `.ngi-sp-badges li.is-closed` outranks it.
+.ngi-sp-badges li.is-closed {
+  background: var(--ngi-danger-tint);
+  border-color: var(--ngi-danger-border);
+
+  small,
+  strong { color: var(--ngi-danger-strong); }
+}
+
+// ---------------------------------------------------------------
+// Team: empty state (no member published in Admin → Team yet).
+// The pending box holds the same height while /api/team answers,
+// so the footer doesn't jump when the empty state or spotlight lands.
+// Qualified with .ngi-team (§8.4b) so the nested team rules above
+// can't outrank these.
+// ---------------------------------------------------------------
+.ngi-team .ngi-team-pending { min-height: 236px; }
+
+.ngi-team .ngi-team-empty {
+  max-width: 560px;
+  min-height: 236px;
+  margin: 0 auto;
+  padding: 36px 32px 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: var(--ngi-white);
+  border: 1px dashed var(--ngi-border);
+  border-radius: 22px;
+  box-shadow: var(--ngi-shadow-neutral);
+
+  h3 {
+    margin: 16px 0 8px;
+    font-family: var(--ngi-font-heading);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--ngi-heading);
+  }
+
+  p {
+    max-width: 420px;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ngi-body-alt);
+  }
+
+  @media (max-width: 575px) {
+    padding: 30px 20px 28px;
+    border-radius: 18px;
+
+    h3 { font-size: 18px; }
+    p { font-size: 13.5px; }
+  }
+}
+
+.ngi-team .ngi-team-empty-icon {
+  width: 56px;
+  height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  color: var(--ngi-primary);
+  background: var(--ngi-bg-coral-tint);
+}
+
+// ---------------------------------------------------------------
+// Catalogue icons: an uploaded logo (Admin → Programs & Courses) in
+// place of a built-in line icon — on a course card and in the
+// syllabus header. Same box as the SVG it replaces; never cropped.
+// ---------------------------------------------------------------
+.ngi-catalog-icon-img {
+  display: block;
+  object-fit: contain;
+}
+
+
+// Four stats (the admin allows up to four): a 2 × 2 grid on phones so nothing
+// is squeezed. Three or fewer keep the single row.
+@media (max-width: 575px) {
+  .ngi-hero-stats.is-count-4 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 12px;
+
+    .ngi-hero-stat-divider { display: none; }
+  }
+}
+
+// ---------------------------------------------------------------
+// Selection Process: the showcase (selection-process.jsx ProcessShowcase).
+// Every process leads with its 16:9 cover; with several, the covers sit on a
+// turning prism (a pentagon for five) whose neighbours peek in at the sides.
+// Below it, the info panel with the Register button and the process tabs.
+// Every selector is qualified under .ngi-sp (§8.4b).
+// ---------------------------------------------------------------
+.ngi-sp .ngi-sp-show {
+  // The width of one cover; its height is always 9/16 of it.
+  --sp-face-w: min(640px, 70vw);
+  position: relative;
+  z-index: 1;
+  margin: 6px auto 40px;
+
+  // One process: no prism, just the cover. --sp-face-w is only used for type
+  // sizes here, so it must stay a length (a % would resolve against height).
+  &.is-single { --sp-face-w: min(860px, calc(100vw - 32px)); }
+
+  @media (max-width: 991px) {
+    --sp-face-w: min(560px, 72vw);
+  }
+
+  @media (max-width: 767px) {
+    --sp-face-w: 80vw;
+    margin-bottom: 30px;
+
+  }
+}
+
+.ngi-sp .ngi-sp-stage {
+  position: relative;
+  height: calc(var(--sp-face-w) * 0.5625);
+  perspective: 1900px;
+  perspective-origin: 50% 40%;
+  touch-action: pan-y;
+
+  // Side faces swing out past the container: clip them softly at the edges.
+  .ngi-sp-show.is-multi & {
+    margin: 0 -24px;
+    overflow: hidden;
+    overflow: clip;
+    overflow-clip-margin: 40px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%);
+    padding: 0;
+  }
+}
+
+// One process: the stage is simply a 16:9 box — sized by its own width, never
+// by a calc on --sp-face-w (whose height would collapse to 0).
+.ngi-sp .ngi-sp-show.is-single {
+  .ngi-sp-stage {
+    height: auto;
+    max-width: 860px;
+    margin: 0 auto;
+    aspect-ratio: 16 / 9;
+    perspective: none;
+  }
+
+  .ngi-sp-prism {
+    left: 0;
+    width: 100%;
+    margin-left: 0;
+    transform: none !important;
+  }
+
+  .ngi-sp-cover { transform: none !important; }
+}
+
+// A warm pool of light under the front cover.
+.ngi-sp .ngi-sp-stage-glow {
+  position: absolute;
+  left: 50%;
+  bottom: -6%;
+  width: calc(var(--sp-face-w) * 0.9);
+  height: 26%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--ngi-border-coral), transparent);
+  filter: blur(14px);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.ngi-sp .ngi-sp-prism {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--sp-face-w);
+  height: 100%;
+  margin-left: calc(var(--sp-face-w) / -2);
+  transform-style: preserve-3d;
+  transition: transform 1.1s cubic-bezier(0.65, 0, 0.35, 1);
+
+  &.is-still { transition: none; }
+}
+
+.ngi-sp .ngi-sp-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 20px 20px;
+  color: var(--ngi-white);
+  text-align: left;
+  border-radius: 24px;
+  background: var(--ngi-gradient-primary);
+  box-shadow: var(--ngi-shadow-card);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  user-select: none;
+  cursor: pointer;
+  // Neighbours sit back in the shade; the front one is lit.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--ngi-heading);
+    opacity: 0.38;
+    transition: opacity 0.9s ease;
+    pointer-events: none;
+  }
+
+  &.is-front {
+    cursor: default;
+    box-shadow: var(--ngi-shadow-coral-glow), var(--ngi-shadow-card);
+
+    &::after { opacity: 0; }
+  }
+
+  > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+
+  &.tone-1 { background: linear-gradient(135deg, var(--ngi-secondary) 0%, var(--ngi-primary) 100%); }
+  &.tone-2 { background: linear-gradient(135deg, var(--ngi-tertiary) 0%, var(--ngi-secondary) 100%); }
+  &.tone-3 { background: linear-gradient(135deg, var(--ngi-heading-alt) 0%, var(--ngi-heading) 100%); }
+
+  @media (max-width: 767px) {
+    padding: 12px 14px 14px;
+    border-radius: 18px;
+  }
+}
+
+// No cover uploaded yet: the name, large, on the brand gradient.
+.ngi-sp .ngi-sp-cover-blank {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  background-size: calc(var(--sp-face-w) * 0.05) calc(var(--sp-face-w) * 0.05);
+}
+
+// ── On the cover (CoverOverlay) ─────────────────────────────────────────────
+// Positions are the banner template's own margins: 6.5% in from the sides
+// (where its logo row starts) and 8.7% from the top and bottom (where that
+// row sits). Every size is a fraction of the cover width (--sp-face-w), so the
+// pieces sit in exactly the same place on a phone as on a desktop.
+.ngi-sp .ngi-sp-cover {
+  --ov-x: 6.5%;
+  --ov-y: 8.7%;
+}
+
+.ngi-sp .ngi-sp-ov-top {
+  position: absolute;
+  z-index: 2;
+  top: 13.9%;            // centred on the template's logo row (8.7–19%)
+  right: var(--ov-x);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--sp-face-w) * 0.008);
+  transform: translateY(-50%);
+}
+
+.ngi-sp .ngi-sp-ov-index,
+.ngi-sp .ngi-sp-ov-badge {
+  display: inline-flex;
+  align-items: center;
+  height: clamp(20px, calc(var(--sp-face-w) * 0.034), 30px);
+  padding: 0 clamp(8px, calc(var(--sp-face-w) * 0.016), 14px);
+  font-size: clamp(9px, calc(var(--sp-face-w) * 0.0135), 12px);
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border-radius: 999px;
+}
+
+.ngi-sp .ngi-sp-ov-badge {
+  color: var(--ngi-white);
+  background: var(--ngi-gradient-primary);
+  box-shadow: 0 6px 16px rgba(226, 84, 76, 0.35);
+}
+
+.ngi-sp .ngi-sp-ov-index {
+  color: var(--ngi-heading);
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  letter-spacing: 0.04em;
+
+  small { margin-left: 1px; opacity: 0.55; font-size: 0.85em; }
+}
+
+.ngi-sp .ngi-sp-ov-bottom {
+  position: absolute;
+  z-index: 2;
+  left: var(--ov-x);
+  right: var(--ov-x);
+  bottom: var(--ov-y);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: calc(var(--sp-face-w) * 0.016);
+  pointer-events: none;
+
+  > * { pointer-events: auto; }
+}
+
+// Name + subtitle: a frosted card that reads on the white template and on
+// any photo, with the brand accent down its left edge.
+.ngi-sp .ngi-sp-ov-card {
+  position: relative;
+  min-width: 0;
+  max-width: 62%;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--sp-face-w) * 0.003);
+  padding:
+    clamp(6px, calc(var(--sp-face-w) * 0.0115), 12px)
+    clamp(10px, calc(var(--sp-face-w) * 0.019), 18px)
+    clamp(6px, calc(var(--sp-face-w) * 0.0115), 12px)
+    clamp(13px, calc(var(--sp-face-w) * 0.024), 22px);
+  text-align: left;
+  color: var(--ngi-heading);
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: clamp(10px, calc(var(--sp-face-w) * 0.017), 16px);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: clamp(5px, calc(var(--sp-face-w) * 0.009), 9px);
+    top: 22%;
+    bottom: 22%;
+    width: clamp(3px, calc(var(--sp-face-w) * 0.0045), 4px);
+    border-radius: 4px;
+    background: var(--ngi-gradient-primary);
+  }
+}
+
+.ngi-sp .ngi-sp-ov-name {
+  font-family: var(--ngi-font-heading);
+  font-size: clamp(13px, calc(var(--sp-face-w) * 0.027), 24px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--ngi-heading);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ngi-sp .ngi-sp-ov-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 calc(var(--sp-face-w) * 0.01);
+  font-size: clamp(9.5px, calc(var(--sp-face-w) * 0.0155), 13.5px);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ngi-body-alt);
+}
+
+.ngi-sp .ngi-sp-ov-closes {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ngi-primary);
+
+  &::before {
+    content: '';
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--ngi-border-strong);
+  }
+
+  // Not enough room on a phone-sized cover; the form shows the date.
+  @media (max-width: 575px) { display: none; }
+}
+
+// Register — the arrow keeps travelling to the right, so it reads as "go".
+.ngi-sp .ngi-sp-ov-register {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(6px, calc(var(--sp-face-w) * 0.011), 10px);
+  padding:
+    clamp(4px, calc(var(--sp-face-w) * 0.0065), 6px)
+    clamp(4px, calc(var(--sp-face-w) * 0.0065), 6px)
+    clamp(4px, calc(var(--sp-face-w) * 0.0065), 6px)
+    clamp(12px, calc(var(--sp-face-w) * 0.022), 20px);
+  font: inherit;
+  font-size: clamp(11px, calc(var(--sp-face-w) * 0.0175), 15px);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--ngi-white);
+  background: var(--ngi-gradient-primary);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 10px 26px rgba(226, 84, 76, 0.42);
+  cursor: pointer;
+  overflow: hidden;
+  animation: ngi-sp-reg-glow 2.4s ease-in-out infinite;
+  transition: transform var(--ngi-transition);
+
+  // A sheen across the pill now and then.
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -60%;
+    width: 40%;
+    background: linear-gradient(100deg, transparent, var(--ngi-glass-sheen), transparent);
+    opacity: 0.6;
+    transform: skewX(-18deg);
+    animation: ngi-sp-sheen 3.6s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+
+    .ngi-sp-ov-arrow svg { animation-duration: 0.8s; }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ngi-white);
+    outline-offset: 3px;
+  }
+}
+
+.ngi-sp .ngi-sp-ov-arrow {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(22px, calc(var(--sp-face-w) * 0.036), 32px);
+  height: clamp(22px, calc(var(--sp-face-w) * 0.036), 32px);
+  color: var(--ngi-primary);
+  background: var(--ngi-white);
+  border-radius: 50%;
+  overflow: hidden;
+  // border-radius + overflow does not clip animated children inside the 3D
+  // carousel in Chrome; clip-path always does.
+  clip-path: circle(50%);
+
+  // Two identical arrows, one behind the other: the first glides out to the
+  // right while the second glides in from the left, then the loop restarts —
+  // so the circle is never empty and the arrow is always "going".
+  svg {
+    position: absolute;
+    top: 22.5%;
+    left: 22.5%;
+    width: 55%;
+    height: 55%;
+    --from: 0%;
+    animation: ngi-sp-arrow-go 1.7s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+
+    & + svg { --from: -185%; }
+  }
+}
+
+@keyframes ngi-sp-arrow-go {
+  0%, 30% { transform: translateX(var(--from)); }
+  85%, 100% { transform: translateX(calc(var(--from) + 185%)); }
+}
+
+@keyframes ngi-sp-reg-glow {
+  0%, 100% { box-shadow: 0 10px 26px rgba(226, 84, 76, 0.38); }
+  50% { box-shadow: 0 10px 34px rgba(226, 84, 76, 0.62); }
+}
+
+// The faces turned away are shaded; nothing on them can be pressed.
+.ngi-sp .ngi-sp-cover:not(.is-front) .ngi-sp-ov-bottom > * { pointer-events: none; }
+
+// "On hold": amber, on the pill under the button and the date on the cover.
+.ngi-sp .ngi-sp-reg-pill.is-hold { color: var(--ngi-warning-strong); background: rgba(245, 158, 11, 0.14); } // --ngi-warning
+.ngi-sp .ngi-sp-ov-closes.is-hold { color: var(--ngi-warning-strong); }
+
+// Registration state: a dot and a word. Green for open (the dot pulses),
+// red for closed. `is-glass` is the version that sits on a photo.
+.ngi-sp .ngi-sp-reg-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  border-radius: 999px;
+  white-space: nowrap;
+
+  i {
+    position: relative;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.is-open {
+    color: var(--ngi-success-strong);
+    background: var(--ngi-success-tint);
+
+    i::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: currentColor;
+      animation: ngi-sp-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+  }
+
+  &.is-closed {
+    color: var(--ngi-danger-strong);
+    background: var(--ngi-danger-tint);
+  }
+
+  &.is-glass {
+    color: var(--ngi-white);
+    background: rgba(15, 23, 42, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+
+    &.is-open i { background: var(--ngi-success); }
+    &.is-closed i { background: var(--ngi-danger); }
+    &.is-open i::after { background: var(--ngi-success); }
+  }
+}
+
+@keyframes ngi-sp-ping {
+  0% { transform: scale(1); opacity: 0.75; }
+  80%, 100% { transform: scale(2.6); opacity: 0; }
+}
+
+// Prev / next on the edges of the front cover.
+.ngi-sp .ngi-sp-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--ngi-heading);
+  background: var(--ngi-white);
+  border: 1px solid var(--ngi-border-coral);
+  border-radius: 50%;
+  box-shadow: var(--ngi-shadow-card);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: color var(--ngi-transition), background var(--ngi-transition), transform var(--ngi-transition);
+
+  &.is-prev { left: calc(50% - var(--sp-face-w) / 2 - 23px); }
+  &.is-next { right: calc(50% - var(--sp-face-w) / 2 - 23px); }
+
+  &:hover {
+    color: var(--ngi-white);
+    background: var(--ngi-primary);
+    transform: translateY(-50%) scale(1.06);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ngi-primary);
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 767px) {
+    width: 38px;
+    height: 38px;
+
+    &.is-prev { left: calc(50% - var(--sp-face-w) / 2 - 12px); }
+    &.is-next { right: calc(50% - var(--sp-face-w) / 2 - 12px); }
+  }
+}
+
+// Several processes: the tabs under the carousel (one slim row).
+.ngi-sp .ngi-sp-show > .ngi-sp-switch-tabs {
+  justify-content: center;
+  max-width: 920px;
+  margin: 26px auto 0;
+
+  @media (max-width: 767px) {
+    justify-content: flex-start;
+    margin-top: 18px;
+  }
+}
+
+.ngi-sp .ngi-sp-regbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 18px;
+
+  &.is-compact { margin-top: 0; }
+
+  @media (max-width: 767px) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+}
+
+.ngi-sp .ngi-sp-regbar-when {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ngi-body-alt);
+
+  @media (max-width: 767px) { justify-content: center; }
+}
+
+.ngi-sp .ngi-sp-register-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 26px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ngi-white);
+  background: var(--ngi-gradient-primary);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: var(--ngi-shadow-coral-glow);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform var(--ngi-transition), box-shadow var(--ngi-transition);
+
+  // A sheen that sweeps across now and then, so the button reads as live.
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -60%;
+    width: 40%;
+    background: linear-gradient(100deg, transparent, var(--ngi-glass-sheen), transparent);
+    opacity: 0.55;
+    transform: skewX(-18deg);
+    animation: ngi-sp-sheen 3.6s ease-in-out infinite;
+  }
+
+  svg { transition: transform var(--ngi-transition); }
+
+  &:hover {
+    transform: translateY(-2px);
+
+    svg { transform: translateX(3px); }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ngi-primary);
+    outline-offset: 3px;
+  }
+}
+
+@keyframes ngi-sp-sheen {
+  0%, 55% { left: -60%; }
+  100% { left: 130%; }
+}
+
+// The finish line: register for the process just read.
+.ngi-sp .ngi-sp-cta {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 920px;
+  margin: 46px auto 0;
+  padding: 26px 30px;
+  background: var(--ngi-bg-warm-offwhite);
+  border: 1px solid var(--ngi-border-coral);
+  border-radius: var(--ngi-radius-big);
+  box-shadow: var(--ngi-shadow-card);
+
+  h3 {
+    margin: 2px 0 6px;
+    font-family: var(--ngi-font-heading);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--ngi-heading);
+  }
+
+  p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ngi-body);
+  }
+
+  @media (max-width: 767px) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+    margin-top: 34px;
+    padding: 22px 18px;
+    text-align: center;
+  }
+}
+
+.ngi-sp .ngi-sp-cta-text { min-width: 0; }
+
+.ngi-sp .ngi-sp-cta-kicker {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ngi-primary);
+}
+
+.ngi-sp .ngi-sp-switch-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+
+  @media (max-width: 767px) {
+    // One scrolling row on phones instead of several wrapped lines.
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+    margin-left: -4px;
+    margin-right: -4px;
+    padding-left: 4px;
+    padding-right: 4px;
+
+    &::-webkit-scrollbar { display: none; }
+  }
+
+  button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    max-width: 240px;
+    padding: 8px 14px 8px 8px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ngi-body);
+    background: var(--ngi-white);
+    border: 1px solid var(--ngi-border);
+    border-radius: 12px;
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color var(--ngi-transition), color var(--ngi-transition), box-shadow var(--ngi-transition);
+
+    &:hover { border-color: var(--ngi-border-coral); color: var(--ngi-heading); }
+
+    &:focus-visible {
+      outline: 2px solid var(--ngi-primary);
+      outline-offset: 2px;
+    }
+
+    &.is-active {
+      color: var(--ngi-heading);
+      border-color: var(--ngi-primary);
+      box-shadow: var(--ngi-shadow-neutral);
+
+      .ngi-sp-switch-tab-num {
+        color: var(--ngi-white);
+        background: var(--ngi-gradient-primary);
+      }
+    }
+  }
+}
+
+.ngi-sp .ngi-sp-switch-tab-num {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ngi-primary);
+  background: var(--ngi-bg-coral-tint);
+  // The square motif of the cube, small.
+  border-radius: 8px;
+}
+
+.ngi-sp .ngi-sp-switch-tab-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// The time left before the cube turns, as a bar along the active tab.
+.ngi-sp .ngi-sp-switch-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--ngi-gradient-primary);
+  transform-origin: left center;
+  animation-name: ngi-sp-switch-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes ngi-sp-switch-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ngi-sp .ngi-sp-prism { transition: none; }
+  .ngi-sp .ngi-sp-switch-progress { display: none; }
+  .ngi-sp .ngi-sp-register-btn::before,
+  .ngi-sp .ngi-sp-reg-pill i::after,
+  .ngi-sp .ngi-sp-ov-register,
+  .ngi-sp .ngi-sp-ov-register::before,
+  .ngi-sp .ngi-sp-ov-arrow svg { animation: none; }
+}
+
+
+// ---------------------------------------------------------------
+// Selection Process: the registration form (process-register-modal.jsx).
+// Rendered into <body>, so its selectors hang off .ngi-spr-overlay rather
+// than .ngi-sp. Sits above the programme registration modal (2100).
+// ---------------------------------------------------------------
+.ngi-spr-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.68);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--ngi-font-primary);
+
+  @media (max-width: 575px) {
+    align-items: flex-end;
+    padding: 0;
+  }
+}
+
+.ngi-spr-overlay .ngi-spr-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  // The pinned 16:9 cover is at most 44% of the screen's height, and the
+  // dialog is never wider than that cover — so on a short laptop screen the
+  // dialog narrows a little and the cover still fills it edge to edge.
+  max-width: min(680px, calc(44vh * 16 / 9 + 2px));
+  max-width: min(680px, calc(44dvh * 16 / 9 + 2px));
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  background: var(--ngi-bg-body);
+  border: 1px solid var(--ngi-border);
+  border-radius: 24px;
+  box-shadow: 0 28px 70px rgba(15, 23, 42, 0.32);
+
+  @media (max-width: 575px) {
+    max-width: 100%;
+    max-height: 94dvh;
+    border-radius: 22px 22px 0 0;
+  }
+}
+
+// The cover and title stay pinned at the top of the dialog; only the
+// questions under them scroll (no visible scroll bar), and the Submit bar
+// stays at the bottom. The cover is always shown whole and edge to edge —
+// never cropped or shaded (a blurred copy fills any gap if an old cover is
+// not exactly 16:9).
+.ngi-spr-overlay .ngi-spr-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  // Scrolls by wheel, touch and keyboard, but shows no bar.
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar { display: none; width: 0; height: 0; }
+}
+
+.ngi-spr-overlay .ngi-spr-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex-shrink: 0;
+  transition: box-shadow 0.2s ease;
+
+  &.has-cover {
+    background: var(--ngi-white);
+    border-bottom: 1px solid var(--ngi-border);
+  }
+
+  // Content has scrolled under it: a soft shadow marks the edge.
+  &.is-scrolled { box-shadow: 0 8px 18px -10px rgba(15, 23, 42, 0.35); }
+
+  // No cover: the brand gradient with the title in white.
+  &.is-blank {
+    display: flex;
+    align-items: flex-end;
+    min-height: 120px;
+    color: var(--ngi-white);
+    background: var(--ngi-gradient-primary);
+
+    @media (max-width: 575px) { min-height: 104px; }
+  }
+}
+
+.ngi-spr-overlay .ngi-spr-head-media {
+  position: relative;
+  // Always the full width of the dialog, at exactly 16:9.
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--ngi-bg-section);
+
+  img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .ngi-spr-head-blur {
+    object-fit: cover;
+    filter: blur(18px) saturate(1.1);
+    transform: scale(1.15);
+    opacity: 0.55;
+  }
+  .ngi-spr-head-img { object-fit: contain; }
+}
+
+.ngi-spr-overlay .ngi-spr-head-text {
+  position: relative;
+  min-width: 0;
+  padding: 14px 24px 16px;
+
+  h3 {
+    margin: 2px 0 0;
+    font-family: var(--ngi-font-heading);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ngi-heading);
+  }
+
+  .is-blank & {
+    padding: 18px 64px 18px 22px;
+    h3 { font-size: 24px; color: var(--ngi-white); }
+  }
+
+  @media (max-width: 575px) {
+    padding: 12px 16px 14px;
+    h3 { font-size: 19px; }
+    .is-blank & { padding: 14px 60px 14px 16px; h3 { font-size: 20px; } }
+  }
+}
+
+.ngi-spr-overlay .ngi-spr-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ngi-primary);
+  .is-blank & { color: var(--ngi-white); opacity: 0.85; }
+}
+
+.ngi-spr-overlay .ngi-spr-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ngi-body-alt);
+  .is-blank & { color: var(--ngi-white); opacity: 0.9; }
+}
+
+.ngi-spr-overlay .ngi-spr-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--ngi-white);
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: background var(--ngi-transition);
+
+  &:hover { background: var(--ngi-primary); }
+  &:focus-visible { outline: 2px solid var(--ngi-white); outline-offset: 2px; }
+
+  @media (max-width: 575px) { top: 10px; right: 10px; }
+}
+
+.ngi-spr-overlay .ngi-spr-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+
+// The scroll area (.ngi-spr-scroll) scrolls; the body just flows in it.
+.ngi-spr-overlay .ngi-spr-body {
+  flex: 1 0 auto;
+  padding: 20px 24px 24px;
+
+  @media (max-width: 575px) { padding: 16px 16px 20px; }
+}
+
+.ngi-spr-overlay .ngi-spr-intro {
+  margin: 0 0 16px;
+  font-size: 13.5px;
+  color: var(--ngi-body-alt);
+
+  em { font-style: normal; font-weight: 700; color: var(--ngi-primary); }
+  strong { color: var(--ngi-heading); }
+}
+
+.ngi-spr-overlay .ngi-spr-banner {
+  margin-bottom: 16px;
+  padding: 11px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ngi-danger-strong);
+  background: var(--ngi-danger-tint);
+  border: 1px solid var(--ngi-danger-border);
+  border-radius: 12px;
+}
+
+.ngi-spr-overlay .ngi-spr-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 16px;
+
+  @media (max-width: 575px) { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+
+.ngi-spr-overlay .ngi-spr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  grid-column: 1 / -1;
+
+  &.is-half { grid-column: auto; }
+
+  @media (max-width: 575px) { &.is-half { grid-column: 1 / -1; } }
+
+  input[type='text'], input[type='email'], input[type='tel'], input[type='number'], input[type='date'], input[type='url'],
+  select, textarea {
+    width: 100%;
+    padding: 11px 13px;
+    font: inherit;
+    font-size: 14.5px;
+    color: var(--ngi-heading);
+    background: var(--ngi-white);
+    border: 1.5px solid var(--ngi-border);
+    border-radius: 12px;
+    outline: none;
+    transition: border-color var(--ngi-transition), box-shadow var(--ngi-transition);
+
+    &::placeholder { color: var(--ngi-muted); }
+
+    &:focus {
+      border-color: var(--ngi-primary);
+      box-shadow: 0 0 0 3px var(--ngi-bg-coral-tint);
+    }
+  }
+
+  textarea { resize: vertical; min-height: 96px; line-height: 1.5; }
+
+  &.has-error {
+    input, select, textarea { border-color: var(--ngi-danger); }
+  }
+}
+
+.ngi-spr-overlay .ngi-spr-select {
+  position: relative;
+
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 36px;
+    cursor: pointer;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 15px;
+    width: 8px;
+    height: 8px;
+    margin-top: -6px;
+    border-right: 2px solid var(--ngi-body-alt);
+    border-bottom: 2px solid var(--ngi-body-alt);
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+}
+
+.ngi-spr-overlay .ngi-spr-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ngi-heading);
+
+  em { font-style: normal; margin-left: 3px; color: var(--ngi-primary); }
+  small { font-weight: 500; color: var(--ngi-muted); }
+}
+
+.ngi-spr-overlay .ngi-spr-help { font-size: 12px; color: var(--ngi-muted); }
+
+.ngi-spr-overlay .ngi-spr-error { font-size: 12px; font-weight: 600; color: var(--ngi-danger-strong); }
+
+// Radio and checkbox answers as tappable chips.
+.ngi-spr-overlay .ngi-spr-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ngi-spr-overlay .ngi-spr-choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px 9px 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ngi-body);
+  background: var(--ngi-white);
+  border: 1.5px solid var(--ngi-border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color var(--ngi-transition), background var(--ngi-transition), color var(--ngi-transition);
+
+  input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+
+  &:hover { border-color: var(--ngi-border-coral); }
+
+  &:focus-within { box-shadow: 0 0 0 3px var(--ngi-bg-coral-tint); border-color: var(--ngi-primary); }
+
+  &.is-on {
+    color: var(--ngi-heading);
+    background: var(--ngi-bg-coral-tint);
+    border-color: var(--ngi-primary);
+  }
+}
+
+.ngi-spr-overlay .ngi-spr-choice-mark {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--ngi-border-strong);
+  border-radius: 50%;
+  transition: all var(--ngi-transition);
+
+  input[type='checkbox'] + & { border-radius: 5px; }
+
+  .is-on & {
+    border-color: var(--ngi-primary);
+    background: var(--ngi-primary);
+    box-shadow: inset 0 0 0 3px var(--ngi-white);
+  }
+}
+
+.ngi-spr-overlay .ngi-spr-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.ngi-spr-overlay .ngi-spr-foot {
+  // Pinned to the bottom of the dialog while the cover and questions scroll.
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex-shrink: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 24px;
+  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  background: var(--ngi-white);
+  border-top: 1px solid var(--ngi-border);
+
+  @media (max-width: 575px) {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+
+    .ngi-spr-submit { flex: 1; }
+  }
+}
+
+.ngi-spr-overlay .ngi-spr-cancel {
+  padding: 12px 20px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ngi-body);
+  background: none;
+  border: 1.5px solid var(--ngi-border);
+  border-radius: 999px;
+  cursor: pointer;
+
+  &:hover { border-color: var(--ngi-border-strong); color: var(--ngi-heading); }
+}
+
+.ngi-spr-overlay .ngi-spr-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px 26px;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ngi-white);
+  background: var(--ngi-gradient-primary);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: var(--ngi-shadow-coral-glow);
+  cursor: pointer;
+  transition: transform var(--ngi-transition), opacity var(--ngi-transition);
+
+  &:hover:not(:disabled) { transform: translateY(-1px); }
+  &:disabled { opacity: 0.75; cursor: progress; }
+  &:focus-visible { outline: 2px solid var(--ngi-primary); outline-offset: 3px; }
+}
+
+.ngi-spr-overlay .ngi-spr-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: var(--ngi-white);
+  border-radius: 50%;
+  animation: ngi-spr-spin 0.8s linear infinite;
+}
+
+@keyframes ngi-spr-spin { to { transform: rotate(360deg); } }
+
+// After submitting.
+.ngi-spr-overlay .ngi-spr-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 30px 26px 28px;
+  text-align: center;
+
+  h4 {
+    margin: 16px 0 6px;
+    font-family: var(--ngi-font-heading);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--ngi-heading);
+  }
+
+  .ngi-spr-submit { margin-top: 8px; min-width: 160px; }
+}
+
+.ngi-spr-overlay .ngi-spr-done-tick {
+  width: 66px;
+  height: 66px;
+  display: grid;
+  place-items: center;
+  color: var(--ngi-white);
+  background: linear-gradient(135deg, var(--ngi-success) 0%, var(--ngi-success-strong) 100%);
+  border-radius: 50%;
+  box-shadow: 0 12px 30px var(--ngi-success-tint);
+}
+
+.ngi-spr-overlay .ngi-spr-done-lead { margin: 0 0 12px; font-size: 14px; color: var(--ngi-body); }
+
+.ngi-spr-overlay .ngi-spr-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px 6px 18px;
+  background: var(--ngi-bg-warm-offwhite);
+  border: 1.5px dashed var(--ngi-primary);
+  border-radius: 14px;
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--ngi-heading);
+    background: none;
+  }
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 10px;
+    padding: 8px 12px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ngi-primary);
+    background: var(--ngi-white);
+    border: 1px solid var(--ngi-border-coral);
+    border-radius: 10px;
+    cursor: pointer;
+  }
+}
+
+.ngi-spr-overlay .ngi-spr-done-msg {
+  max-width: 460px;
+  margin: 16px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ngi-body);
+}
+
+.ngi-spr-overlay .ngi-spr-done-tip { margin: 10px 0 16px; font-size: 12.5px; color: var(--ngi-muted); }
+
+// ── Registration modal: on hold (countdown to "Opens at") / closed ──
+.ngi-spr-overlay .ngi-spr-wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 30px 26px 28px;
+  text-align: center;
+
+  h4 {
+    margin: 16px 0 6px;
+    font-family: var(--ngi-font-heading);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--ngi-heading);
+  }
+  .ngi-spr-done-tip { margin-top: 4px; }
+}
+.ngi-spr-overlay .ngi-spr-wait-icon {
+  width: 66px;
+  height: 66px;
+  display: grid;
+  place-items: center;
+  color: var(--ngi-white);
+  border-radius: 50%;
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%); // --ngi-warning
+  box-shadow: 0 12px 30px rgba(245, 158, 11, 0.3);
+  .is-closed & { background: linear-gradient(135deg, var(--ngi-danger) 0%, var(--ngi-danger-strong) 100%); box-shadow: none; }
+}
+.ngi-spr-overlay .ngi-spr-wait-lead {
+  max-width: 440px;
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ngi-body);
+  strong { color: var(--ngi-heading); }
+}
+.ngi-spr-overlay .ngi-spr-countdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 400px;
+  margin: 2px 0 14px;
+}
+.ngi-spr-overlay .ngi-spr-countdown-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 4px 10px;
+  border-radius: 14px;
+  background: var(--ngi-bg-warm-offwhite);
+  border: 1px solid var(--ngi-border-coral);
+
+  b {
+    font-family: var(--ngi-font-heading);
+    font-size: clamp(24px, 6vw, 32px);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--ngi-primary);
+    font-variant-numeric: tabular-nums;
+  }
+  small {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ngi-muted);
+  }
+}
+.ngi-spr-overlay .ngi-spr-wait-when {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--ngi-body);
+  strong { color: var(--ngi-heading); }
+}
+
+// The submit button turns secondary when a WhatsApp Join button is the main action.
+.ngi-spr-overlay .ngi-spr-submit.is-quiet {
+  color: var(--ngi-heading);
+  background: transparent;
+  border: 1px solid var(--ngi-border);
+  box-shadow: none;
+  &:hover { background: var(--ngi-bg-section); }
+}
+
+// ── Registration modal: WhatsApp invite on the "You are registered!" screen ──
+.ngi-spr-overlay .ngi-spr-wa {
+  width: 100%;
+  max-width: 440px;
+  margin: 20px auto 0;
+  padding: 16px 18px 18px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(37, 211, 102, 0.13), rgba(37, 211, 102, 0.05)); // --ngi-whatsapp
+  border: 1.5px solid rgba(37, 211, 102, 0.42); // --ngi-whatsapp
+  text-align: center;
+
+  &.is-nudge { border-color: var(--ngi-warning, #F59E0B); box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.16); }
+}
+.ngi-spr-overlay .ngi-spr-wa-title {
+  margin: 0 0 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ngi-whatsapp-hover);
+}
+.ngi-spr-overlay .ngi-spr-wa-text {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ngi-body);
+  overflow-wrap: anywhere;
+  strong { color: var(--ngi-heading); }
+}
+.ngi-spr-overlay .ngi-spr-wa-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 20px;
+  border-radius: 13px;
+  background: var(--ngi-whatsapp);
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(37, 211, 102, 0.3); // --ngi-whatsapp
+  animation: ngiJoinPulse 2.2s ease-in-out infinite;
+  transition: transform 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+
+  svg { flex: none; }
+  &:hover,
+  &:focus-visible {
+    color: #FFFFFF;
+    background: var(--ngi-whatsapp-hover);
+    transform: translateY(-2px);
+    animation: none;
+    .ngi-spr-wa-arrow { transform: translateX(3px); }
+  }
+  &:focus-visible { outline: 2px solid var(--ngi-whatsapp-hover); outline-offset: 3px; }
+  .ngi-spr-wa.is-joined & { animation: none; }
+}
+.ngi-spr-overlay .ngi-spr-wa-arrow { transition: transform 0.22s ease; }
+.ngi-spr-overlay .ngi-spr-wa-warn {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ngi-warning-strong, #B45309);
+}
+@media (max-width: 480px) {
+  .ngi-spr-overlay .ngi-spr-wa { padding: 14px 14px 16px; }
+  .ngi-spr-overlay .ngi-spr-wa-btn { font-size: 14px; min-height: 48px; padding: 11px 14px; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ngi-spr-overlay .ngi-spr-wa-btn { animation: none; }
+}
+
+// ── Registration modal: "Eligible candidates only" (USN check first) ──
+.ngi-spr-overlay .ngi-spr-elig-intro {
+  margin-bottom: 18px;
+  p { margin: 10px 0 0; font-size: 14px; line-height: 1.55; color: var(--ngi-body-alt); strong { color: var(--ngi-heading); } }
+}
+.ngi-spr-overlay .ngi-spr-elig-badge {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.02em; color: var(--ngi-primary);
+  background: var(--ngi-bg-coral-tint); border: 1px solid var(--ngi-border-coral);
+}
+.ngi-spr-overlay .ngi-spr-usn {
+  input[type='text'] {
+    padding: 14px 16px; font-size: 18px; font-weight: 700; letter-spacing: 0.08em; font-variant-numeric: tabular-nums;
+    &::placeholder { font-weight: 500; letter-spacing: 0.04em; }
+  }
+}
+.ngi-spr-overlay .ngi-spr-elig-result {
+  display: flex; flex-direction: column; gap: 3px; margin-top: 12px; padding: 12px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.5;
+  strong { font-size: 14px; }
+  &.is-not { color: var(--ngi-danger-strong); background: var(--ngi-danger-tint); border: 1px solid var(--ngi-danger-border); }
+  &.is-dup { color: var(--ngi-warning-strong); background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); }
+  &.is-field { color: var(--ngi-danger-strong); background: var(--ngi-danger-tint); border: 1px solid var(--ngi-danger-border); }
+}
+.ngi-spr-overlay .ngi-spr-elig-card {
+  margin-bottom: 18px; padding: 14px 16px; border-radius: 14px;
+  background: var(--ngi-success-tint); border: 1px solid rgba(22, 163, 74, 0.25);
+  animation: ngi-spr-elig-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes ngi-spr-elig-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.ngi-spr-overlay .ngi-spr-elig-card-head {
+  display: flex; align-items: center; gap: 12px;
+  > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  strong { font-size: 15px; color: var(--ngi-success-strong); }
+  span { font-size: 12.5px; color: var(--ngi-body-alt); }
+}
+.ngi-spr-overlay .ngi-spr-elig-tick {
+  display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; color: var(--ngi-white); background: var(--ngi-success);
+  svg { width: 18px; height: 18px; }
+}
+.ngi-spr-overlay .ngi-spr-elig-change {
+  margin-left: auto; padding: 5px 10px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.7);
+  font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ngi-body-alt); cursor: pointer;
+  &:hover { color: var(--ngi-primary); }
+}
+.ngi-spr-overlay .ngi-spr-elig-details {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 12px 0 0;
+  > div { padding: 8px 10px; border-radius: 10px; background: var(--ngi-white); min-width: 0; }
+  dt { font-size: 10.5px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ngi-muted); }
+  dd { margin: 2px 0 0; font-size: 14px; font-weight: 700; color: var(--ngi-heading); overflow-wrap: anywhere; }
+}
+.ngi-spr-overlay .ngi-spr-intro-head { display: block; margin-bottom: 2px; font-size: 14.5px; color: var(--ngi-heading); }
+@media (prefers-reduced-motion: reduce) { .ngi-spr-overlay .ngi-spr-elig-card { animation: none; } }
+
+// ── Registration modal: "File upload" question (resume…) ──
+.ngi-spr-overlay .ngi-spr-file {
+  position: relative;
+  .ngi-spr-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .ngi-spr-error { display: block; margin-top: 6px; }
+}
+.ngi-spr-overlay .ngi-spr-file-drop {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer;
+  border: 1.5px dashed var(--ngi-border-strong); border-radius: 12px; background: var(--ngi-bg-section);
+  transition: border-color var(--ngi-transition), background var(--ngi-transition);
+  &:hover { border-color: var(--ngi-primary); background: var(--ngi-bg-coral-tint); }
+}
+.ngi-spr-overlay .ngi-spr-file.is-over .ngi-spr-file-drop { border-color: var(--ngi-primary); background: var(--ngi-bg-coral-tint); }
+.ngi-spr-overlay .ngi-spr-file.is-invalid .ngi-spr-file-drop { border-color: var(--ngi-danger); background: var(--ngi-danger-tint); }
+.ngi-spr-overlay .ngi-spr-file-input:focus-visible + .ngi-spr-file-drop,
+.ngi-spr-overlay .ngi-spr-file-input:focus-visible + .ngi-spr-file-chip { outline: 2px solid var(--ngi-primary); outline-offset: 2px; }
+.ngi-spr-overlay .ngi-spr-file-icon {
+  display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 11px;
+  color: var(--ngi-primary); background: var(--ngi-white); border: 1px solid var(--ngi-border);
+  &.is-done { color: var(--ngi-white); background: var(--ngi-success); border-color: transparent; }
+}
+.ngi-spr-overlay .ngi-spr-file-meta {
+  display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0;
+  strong { font-size: 14px; font-weight: 600; color: var(--ngi-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; u { color: var(--ngi-primary); text-underline-offset: 2px; } }
+  small { font-size: 12px; color: var(--ngi-muted); }
+}
+.ngi-spr-overlay .ngi-spr-file-bar {
+  display: block; height: 6px; border-radius: 99px; background: var(--ngi-border); overflow: hidden;
+  i { display: block; height: 100%; border-radius: inherit; background: var(--ngi-gradient-primary); transition: width 0.15s; }
+}
+.ngi-spr-overlay .ngi-spr-file-chip {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px;
+  background: var(--ngi-success-tint); border: 1px solid rgba(22, 163, 74, 0.25);
+  .ngi-spr-file-meta small { color: var(--ngi-success-strong); }
+  button {
+    flex-shrink: 0; padding: 6px 10px; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 700;
+    color: var(--ngi-body-alt); background: var(--ngi-white);
+    &:hover { color: var(--ngi-primary); }
+    &.is-remove:hover { color: var(--ngi-danger-strong); }
+  }
+}
+@media (max-width: 575px) {
+  .ngi-spr-overlay .ngi-spr-file-chip { flex-wrap: wrap; .ngi-spr-file-meta { flex-basis: calc(100% - 52px); } }
+}

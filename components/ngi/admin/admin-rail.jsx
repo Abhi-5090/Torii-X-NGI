@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
 import { IconTrophy, IconChart, IconChevronLeft } from '../dashboard/coding/coding-icons';
-import { IconHome, IconMegaphone, IconLogout, IconCalendar, IconUsers } from '../dashboard/dashboard-icons';
+import { IconHome, IconMegaphone, IconLogout, IconGlobe } from '../dashboard/dashboard-icons';
 
 // The admin panel's navigation rail: a floating frosted-glass panel listing the
 // modules. Same three shapes from one markup as the coding-profiles rail it grew
@@ -19,11 +19,13 @@ import { IconHome, IconMegaphone, IconLogout, IconCalendar, IconUsers } from '..
 
 export const MODULES = [
     { key: 'home', href: '/admin', label: 'Overview', short: 'Home', hint: 'Every module at a glance', Icon: IconHome, exact: true },
-    { key: 'analytics', href: '/admin/analytics', label: 'Analytics', short: 'Analytics', hint: 'Registrations by program', Icon: IconChart },
+    { key: 'analytics', href: '/admin/analytics', label: 'Analytics', short: 'Stats', hint: 'Registrations by program', Icon: IconChart },
+    // Website holds every home-page section in page order — Who We Are,
+    // Programs, Courses, Selection Process, Events and Team are tabs inside it
+    // (components/ngi/admin/website/website-page.jsx), not modules here.
+    { key: 'website', href: '/admin/website', label: 'Website', short: 'Site', hint: 'Every home-page section', Icon: IconGlobe },
     { key: 'coding', href: '/admin/coding-profiles', label: 'Coding Profiles', short: 'Coding', hint: 'Leaderboards & captures', Icon: IconTrophy },
-    { key: 'announcements', href: '/admin/announcements', label: 'Announcements', short: 'Announce', hint: 'The home-page pop-up', Icon: IconMegaphone },
-    { key: 'events', href: '/admin/events', label: 'Events', short: 'Events', hint: 'Add & manage campus events', Icon: IconCalendar },
-    { key: 'team', href: '/admin/team', label: 'Team', short: 'Team', hint: 'Add & manage team members', Icon: IconUsers }
+    { key: 'announcements', href: '/admin/announcements', label: 'Announcements', short: 'Notice', hint: 'The home-page pop-up', Icon: IconMegaphone }
 ];
 
 /** Which module a pathname belongs to. */

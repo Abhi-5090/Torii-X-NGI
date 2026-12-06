@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { DEFAULT_PROGRAM_KEY, PROGRAM_BY_KEY, normalizeRoll } from '../../../../lib/registration-schema';
+import { PROGRAM_BY_KEY, normalizeRoll, buildIntakeView } from '../../../../lib/registration-schema';
+import { getIntakeStatusMap } from '../../../../lib/catalog-store';
 import { prefillFor, searchEligible } from '../../../../lib/registration-eligibility';
 
 // Type-ahead and pre-fill for roster-gated intakes (Moon Coder).
@@ -49,8 +50,10 @@ const reply = (body, status = 200) => NextResponse.json(body, { status, headers:
 
 export async function GET(request) {
     const params = request.nextUrl.searchParams;
-    const programKey = params.get('program') || DEFAULT_PROGRAM_KEY;
-    const program = PROGRAM_BY_KEY[programKey];
+    // Open/closed comes from Admin → Programs & Courses (withIntakeStatus).
+    const view = buildIntakeView(await getIntakeStatusMap());
+    const programKey = params.get('program') || view.defaultKey;
+    const program = PROGRAM_BY_KEY[programKey] ? view.byKey[programKey] : undefined;
 
     if (!program || program.eligibility !== 'skillup-roster') {
         return reply({ success: false, message: 'Lookup is not available for this program.' }, 404);

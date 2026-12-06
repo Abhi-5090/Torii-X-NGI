@@ -1,6 +1,8 @@
 'use client'
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { withOrdinalSup } from './ordinal';
+import { CatalogIcon } from './catalog-icons';
 
 // ── Line-icon set (replaces the old emoji) ──────────────────────────────
 const ic = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' };
@@ -19,21 +21,10 @@ const IconChevron = () => (<svg viewBox="0 0 24 24" width="15" height="15" {...i
 const IconTrophy = () => (<svg viewBox="0 0 24 24" width="16" height="16" {...ic}><path d="M8 21h8M12 17v4" /><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" /><path d="M17 6h2a2 2 0 0 1 2 2 4 4 0 0 1-4 4" /><path d="M7 6H5a2 2 0 0 0-2 2 4 4 0 0 0 4 4" /></svg>);
 const IconLoop = () => (<svg viewBox="0 0 24 24" width="16" height="16" {...ic}><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></svg>);
 
-// Coding-themed header icon per program (replaces the old emoji), tinted in our
-// palette. Falls back to a generic </> for any unmapped program.
-const badgeIc = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.85, strokeLinecap: 'round', strokeLinejoin: 'round' };
-const PROGRAM_ICONS = {
-    // Bamboo Coder — foundation / C on a terminal
-    bamboo: { color: 'var(--ngi-primary)', svg: (<svg viewBox="0 0 24 24" width="27" height="27" {...badgeIc}><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m6 9 3 3-3 3" /><path d="M13 15h4" /></svg>) },
-    // SkillUp Coder — DSA / problem solving: code brackets
-    skillup: { color: 'var(--ngi-secondary)', svg: (<svg viewBox="0 0 24 24" width="27" height="27" {...badgeIc}><polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" /></svg>) },
-    // AI Ready — chip / CPU
-    aiready: { color: 'var(--ngi-tertiary)', svg: (<svg viewBox="0 0 24 24" width="27" height="27" {...badgeIc}><rect x="4" y="4" width="16" height="16" rx="2" /><rect x="9" y="9" width="6" height="6" /><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" /></svg>) },
-    // Owl Coder — advanced CP: braces
-    owlcoder: { color: 'var(--ngi-primary)', svg: (<svg viewBox="0 0 24 24" width="27" height="27" {...badgeIc}><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1" /><path d="M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1" /></svg>) },
-    // Moon Coder — binary
-    mooncoder: { color: 'var(--ngi-secondary)', svg: (<svg viewBox="0 0 24 24" width="27" height="27" {...badgeIc}><rect x="14" y="14" width="4" height="6" rx="1" /><rect x="6" y="4" width="4" height="6" rx="1" /><path d="M6 20h4M14 10h4M6 14h2v6M14 4h2v6" /></svg>) },
-};
+// The programme's header icon comes from the catalogue (`program.headerIcon`:
+// a built-in line icon or an uploaded logo — Admin → Programs & Courses),
+// tinted with the programme's colour. The icons that used to be mapped here by
+// programme id are in catalog-icons.jsx under the same look (27px, stroke 1.85).
 
 // Rotating accent per module row (curriculum ladder) — coral → orange → amber.
 const MOD_ACCENTS = [
@@ -194,13 +185,14 @@ const ProgramDetailModal = ({
                 {/* Header banner */}
                 <div className="ngi-pmodal-header">
                     <div className="ngi-pmodal-header-left">
-                        <div className="ngi-pmodal-icon-badge" style={{ background: program.accentBg, color: (PROGRAM_ICONS[program.id] || {}).color || 'var(--ngi-primary)' }}>
-                            {(PROGRAM_ICONS[program.id] || {}).svg || <span>{program.icon}</span>}
+                        <div className="ngi-pmodal-icon-badge" style={{ background: program.accentBg, color: program.themeColor || 'var(--ngi-primary)' }}>
+                            <CatalogIcon icon={program.headerIcon} size={27} strokeWidth={1.85} />
                         </div>
                         <div>
                             <div className="ngi-pmodal-tags">
-                                <span className="ngi-pmodal-year-tag">{program.year}</span>
-                                <span className="ngi-pmodal-track-tag">{program.badge}</span>
+                                {/* Both are optional in the admin — an empty pill is noise. */}
+                                {program.year && <span className="ngi-pmodal-year-tag">{withOrdinalSup(program.year)}</span>}
+                                {program.badge && <span className="ngi-pmodal-track-tag">{program.badge}</span>}
                             </div>
                             <h2 className="ngi-pmodal-title">{program.name}</h2>
                             {program.tagline && <p className="ngi-pmodal-tagline">{program.tagline}</p>}

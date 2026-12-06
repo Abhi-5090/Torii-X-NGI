@@ -1,7 +1,7 @@
 'use client';
 import React from 'react';
 
-const NgiFooter = () => {
+const NgiFooter = ({ hiddenSections = [] }) => {
   const scrollToTop = (e) => {
     e.preventDefault();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -11,6 +11,7 @@ const NgiFooter = () => {
     { label: 'Who We Are', href: '#who-we-are' },
     { label: 'Programs', href: '#programs' },
     { label: 'Courses', href: '#courses' },
+    { label: 'Selection Process', href: '#selection-process' },
     { label: 'Events', href: '#events' },
     { label: 'Team', href: '#team' },
   ];
@@ -148,7 +149,7 @@ const NgiFooter = () => {
           </div>
 
           <div className="ngi-footer-nav-links">
-            {navLinks.map((link) => (
+            {navLinks.filter((link) => !hiddenSections.includes(link.href.substring(1))).map((link) => (
               <a
                 key={link.href}
                 href={link.href}

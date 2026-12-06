@@ -346,7 +346,7 @@
   padding: 0;
   border: none;
   border-radius: 999px;
-  background: #CBD5E1;
+  background: var(--ngi-border-strong);
   overflow: hidden;
   cursor: pointer;
   transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
@@ -619,7 +619,7 @@
   padding: 12px;
   border-radius: 14px;
   background: var(--ngi-bg-warm-offwhite);
-  border: 1px solid #FBE3D6;
+  border: 1px solid var(--ngi-border-coral);
 }
 
 .ngi-event-fact-icon {
@@ -700,7 +700,7 @@
   padding: 14px 14px 12px;
   border-radius: 14px;
   background: var(--ngi-bg-warm-offwhite);
-  border: 1px solid #FBE3D6;
+  border: 1px solid var(--ngi-border-coral);
   text-align: center;
 
   strong {
@@ -957,3 +957,67 @@
 // Images fade in once loaded instead of popping in (see FadeInImg in events.jsx).
 .ngi-fade-img { opacity: 0; }
 .ngi-fade-img.is-loaded { opacity: 1; }
+
+// -------------------------------------------------------------
+// Empty state: no event published yet (NGI ships no built-in
+// events — see components/ngi/events-data.js). The pending box
+// holds the same height while /api/events is answering, so the
+// footer doesn't jump when the empty state or carousel lands.
+// -------------------------------------------------------------
+.ngi-events-pending {
+  min-height: 236px;
+
+  @media (max-width: 575px) { min-height: 252px; }
+}
+
+.ngi-events-empty {
+  max-width: 560px;
+  min-height: 236px;
+  margin: 0 auto;
+  padding: 36px 32px 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: var(--ngi-bg-warm-offwhite);
+  border: 1px dashed var(--ngi-border);
+  border-radius: 22px;
+  box-shadow: var(--ngi-shadow-neutral);
+
+  h3 {
+    margin: 16px 0 8px;
+    font-family: var(--ngi-font-heading);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--ngi-heading);
+  }
+
+  p {
+    max-width: 420px;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ngi-body-alt);
+  }
+
+  @media (max-width: 575px) {
+    min-height: 252px;
+    padding: 30px 20px 28px;
+    border-radius: 18px;
+
+    h3 { font-size: 18px; }
+    p { font-size: 13.5px; }
+  }
+}
+
+.ngi-events-empty-icon {
+  width: 56px;
+  height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  color: var(--ngi-primary);
+  background: var(--ngi-bg-coral-tint);
+}

@@ -24,6 +24,19 @@ export const IconCalendar = (p) => (
 export const IconLayers = (p) => (
     <svg {...base} {...p}><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></svg>
 );
+export const IconGlobe = (p) => (
+    <svg {...base} {...p}><circle cx="12" cy="12" r="9.5" /><path d="M2.5 12h19" /><path d="M12 2.5a14.5 14.5 0 0 1 0 19 14.5 14.5 0 0 1 0-19Z" /></svg>
+);
+// Admin → Website tab icons (Who We Are, Courses We Offer, Selection Process).
+export const IconLandmark = (p) => (
+    <svg {...base} {...p}><path d="M3 21h18" /><path d="M5 21V10M9.5 21V10M14.5 21V10M19 21V10" /><path d="M2.5 10 12 3.5 21.5 10Z" /></svg>
+);
+export const IconBook = (p) => (
+    <svg {...base} {...p}><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2Z" /><path d="M4 19.5A2 2 0 0 0 6 21.5h13v-3.5" /><path d="M8.5 7.5h6M8.5 11h4" /></svg>
+);
+export const IconFunnel = (p) => (
+    <svg {...base} {...p}><path d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4Z" /></svg>
+);
 export const IconDownload = (p) => (
     <svg {...base} {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
 );

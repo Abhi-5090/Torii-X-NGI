@@ -542,7 +542,7 @@ export default function EventsManager() {
                         <div className="evm-list-head">
                             <p className="evm-help">
                                 {events.length
-                                    ? `${events.length} events · ${liveCount} live on the website, newest event date first.`
+                                    ? `${events.length} ${events.length === 1 ? 'event' : 'events'} · ${liveCount} live on the website, newest event date first.`
                                     : 'Every event in the website’s Events section, newest first.'}
                             </p>
                             <button type="button" className="dash-btn dash-btn--primary" onClick={startAdd}><IconPlus /> Add Event</button>

@@ -406,8 +406,8 @@ export default function TeamManager() {
                                 </button>
                                 <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => pickPhoto(e.target.files?.[0])} />
                                 <p className="evm-help tm-photo-help">
-                                    Best: a <strong>full-body photo with a transparent background</strong> (PNG), like the current team photos.
-                                    It is framed automatically to match everyone else.
+                                    Best: a <strong>full-body photo with a transparent background</strong> (PNG). It is framed
+                                    automatically, so every member sits the same way in the spotlight.
                                 </p>
                                 {fieldError('photo')}
                             </div>
@@ -534,7 +534,7 @@ export default function TeamManager() {
                         <div className="evm-list-head">
                             <p className="evm-help">
                                 {members.length
-                                    ? `${members.length} members · ${liveCount} shown on the website, in this order. Use the arrows to reorder.`
+                                    ? `${members.length} ${members.length === 1 ? 'member' : 'members'} · ${liveCount} shown on the website, in this order. Use the arrows to reorder.`
                                     : 'Everyone in the website’s Meet the Team section, in order.'}
                             </p>
                             <button type="button" className="dash-btn dash-btn--primary" onClick={startAdd}><IconPlus /> Add Member</button>

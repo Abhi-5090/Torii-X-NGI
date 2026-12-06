@@ -53,13 +53,35 @@ function RoleText({ role }) {
     );
 }
 
-// The spotlight opens on this member, then continues in the team-data order
-// (wrapping round to the start of the list after the last member).
+// The spotlight opens on this member (by id), then continues in the admin's
+// order (wrapping round to the start of the list after the last member).
 const FIRST_MEMBER_ID = 'sudhir';
 const firstIndexIn = (list) => Math.max(0, list.findIndex((m) => m.id === FIRST_MEMBER_ID));
 
+// Shown only if every member has been hidden or removed in Admin → Website →
+// Meet the Team, keeping the "Our Team" nav and footer links pointing at something.
+function TeamEmpty() {
+    return (
+        <div className="ngi-team-empty">
+            <span className="ngi-team-empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="9" cy="8" r="3.2" />
+                    <path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" />
+                    <circle cx="17" cy="9" r="2.4" />
+                    <path d="M15.6 14.2c2.3-.3 4.3 1.1 4.9 4.3" />
+                </svg>
+            </span>
+            <h3>Our team is coming together</h3>
+            <p>Meet the trainers and mentors behind the NGI programs here soon.</p>
+        </div>
+    );
+}
+
 const Team = () => {
     const [teamData, setTeamData] = useState(defaultTeam);
+    // "still asking /api/team" (hold the space) vs "asked, and there is no one"
+    // (empty state). Starts settled when there is a built-in team to show.
+    const [loaded, setLoaded] = useState(defaultTeam.length > 0);
     const [currentIndex, setCurrentIndex] = useState(() => firstIndexIn(defaultTeam));
     const [direction, setDirection] = useState(1);
     const [isPaused, setIsPaused] = useState(false);
@@ -128,22 +150,26 @@ const Team = () => {
                 setTeamData(merged);
                 setCurrentIndex(at >= 0 ? at : firstIndexIn(merged));
             })
-            .catch(() => { /* the built-in team still shows */ });
+            .catch(() => { /* the built-in team still shows */ })
+            .finally(() => { if (!cancelled) setLoaded(true); });
         return () => { cancelled = true; };
     }, []);
 
-    const activeMember = teamData[Math.min(currentIndex, teamData.length - 1)];
+    const n = teamData.length;
+    const activeMember = teamData[Math.min(currentIndex, n - 1)];
     // PDFs are treated as downloads by mobile Chrome, and a download fired from our
     // delayed JS navigation gets blocked ("blocked by Chrome"). So PDFs open natively
     // in a new tab (a real user gesture); HTML keeps the smooth same-tab transition.
-    const portfolioIsPdf = /\.pdf(\?|#|$)/i.test(activeMember.portfolio || '');
+    const portfolioIsPdf = /\.pdf(\?|#|$)/i.test(activeMember?.portfolio || '');
 
     const goToNext = useCallback(() => {
+        if (teamData.length < 2) return;
         setDirection(1);
         setCurrentIndex((prev) => (prev + 1) % teamData.length);
     }, [teamData.length]);
 
     const goToPrev = useCallback(() => {
+        if (teamData.length < 2) return;
         setDirection(-1);
         setCurrentIndex((prev) => (prev - 1 + teamData.length) % teamData.length);
     }, [teamData.length]);
@@ -183,12 +209,12 @@ const Team = () => {
 
     // Auto-advance every 5 seconds while visible and not paused
     useEffect(() => {
-        if (isPaused || !inView) return undefined;
+        if (isPaused || !inView || n < 2) return undefined;
         const timer = setInterval(() => {
             goToNext();
         }, 5000);
         return () => clearInterval(timer);
-    }, [isPaused, inView, goToNext]);
+    }, [isPaused, inView, n, goToNext]);
 
     return (
         <section id="team" className="ngi-team" ref={sectionRef}>
@@ -202,7 +228,10 @@ const Team = () => {
                     </p>
                 </div>
 
-                {/* Main Spotlight Showcase */}
+                {!activeMember ? (
+                    loaded ? <TeamEmpty /> : <div className="ngi-team-pending" aria-hidden="true" />
+                ) : (
+                /* Main Spotlight Showcase */
                 <div 
                     className="ngi-team-spotlight-wrapper"
                     onMouseEnter={() => setIsPaused(true)}
@@ -388,7 +417,7 @@ const Team = () => {
                                     </div>
 
                                     {/* Skills / Tech Tags */}
-                                    {activeMember.tags && (
+                                    {activeMember.tags?.length > 0 && (
                                         <div className="ngi-team-tags-row">
                                             {activeMember.tags.map((tag, tIdx) => (
                                                 <span key={tIdx} className="ngi-team-tag-pill">
@@ -431,6 +460,7 @@ const Team = () => {
                         </div>
                     </div>
                 </div>
+                )}
             </div>
 
             {isOpeningPortfolio && (

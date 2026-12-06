@@ -1,10 +1,10 @@
 'use client'
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
     BRANCH_GROUPS,
-    FORM_PROGRAMS,
-    PROGRAM_BY_KEY,
+    FORM_PROGRAMS as BASE_FORM_PROGRAMS,
     DEFAULT_PROGRAM_KEY,
+    buildIntakeView,
     FIELD_LIMITS,
     validateRegistration
 } from '../../lib/registration-schema';
@@ -407,7 +407,17 @@ const ShortlistFinder = ({ programKey, onPick }) => {
     );
 };
 
-const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
+// `intakes` — which intakes are open, from Admin → Programs & Courses (the
+// programme's status; see withIntakeStatus in lib/registration-schema.js).
+// The server enforces the same status on submit.
+const RegistrationModal = ({ isOpen, onClose, initialProgramKey, intakes = null }) => {
+    // NGI lists every intake on the form (closed ones greyed out), in FORM_PROGRAMS
+    // order; their open/closed state is the admin's, applied here.
+    const { byKey: PROGRAM_BY_KEY, formPrograms: FORM_PROGRAMS, defaultKey } = useMemo(() => {
+        const view = buildIntakeView(intakes);
+        const formPrograms = BASE_FORM_PROGRAMS.map((p) => view.byKey[p.key] || p);
+        return { byKey: view.byKey, formPrograms, defaultKey: (formPrograms.find((p) => p.open) || formPrograms[0]).key };
+    }, [intakes]);
     const [formData, setFormData] = useState(EMPTY_FORM);
     const [errors, setErrors] = useState({});
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -423,9 +433,9 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
     // button) whenever the modal opens; otherwise the first open intake.
     useEffect(() => {
         if (!isOpen) return;
-        const key = initialProgramKey && PROGRAM_BY_KEY[initialProgramKey] && !PROGRAM_BY_KEY[initialProgramKey].hidden ? initialProgramKey : DEFAULT_PROGRAM_KEY;
+        const key = initialProgramKey && PROGRAM_BY_KEY[initialProgramKey] && !PROGRAM_BY_KEY[initialProgramKey].hidden ? initialProgramKey : defaultKey;
         setFormData((prev) => ({ ...prev, programKey: key }));
-    }, [isOpen, initialProgramKey]);
+    }, [isOpen, initialProgramKey, PROGRAM_BY_KEY, defaultKey]);
 
     // Reset transient state when the modal closes. The submitted values are
     // cleared too, so reopening starts a fresh registration rather than showing
@@ -445,7 +455,7 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
 
     if (!isOpen) return null;
 
-    const program = PROGRAM_BY_KEY[formData.programKey] || PROGRAM_BY_KEY[DEFAULT_PROGRAM_KEY];
+    const program = PROGRAM_BY_KEY[formData.programKey] || PROGRAM_BY_KEY[defaultKey];
     // The NGI WhatsApp community for this program's batch (null if none is set up).
     const batchCommunity = communityForBatch(program.passoutYear);
     const gated = program.eligibility === 'skillup-roster';
@@ -515,7 +525,7 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
         // Same rules the API enforces — this is purely for instant feedback. For a
         // gated intake only the three visible fields can be wrong here; the rest of
         // the record is composed and checked on the server.
-        const { values, errors: validationErrors } = validateRegistration(formData);
+        const { values, errors: validationErrors } = validateRegistration(formData, intakes);
         const visibleErrors = gated
             ? Object.fromEntries(Object.entries(validationErrors).filter(([field]) => QUICK_FIELDS.includes(field)))
             : validationErrors;

@@ -1,7 +1,7 @@
 'use client'
 import React, { useState, useEffect } from 'react';
 import Slider from 'react-slick';
-import programsData from './programs-data';
+import { withOrdinalSup } from './ordinal';
 import ProgramDetailModal from './program-detail-modal';
 
 // Custom Prev Arrow for Slick Carousel
@@ -48,7 +48,11 @@ const getSlidesToShow = (width) => {
     return 3;
 };
 
-const Programs = ({ onOpenRegister }) => {
+// `programs` comes from the catalogue (Admin → Programs & Courses), already in
+// the shape this component was written for — see toSiteProgram in
+// lib/catalog-view.js. Hidden programmes are skipped here.
+const Programs = ({ programs = [], onOpenRegister }) => {
+    const programsData = programs.filter((p) => p.visible !== false);
     const [selectedProgram, setSelectedProgram] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     // Drive slidesToShow from the real viewport width ourselves.
@@ -117,7 +121,9 @@ const Programs = ({ onOpenRegister }) => {
                         changes so react-slick re-measures the track from scratch —
                         without it, slick keeps the stale SSR (3-up) slide width and
                         overflows the viewport on mobile. */}
-                    <Slider key={slidesToShow} {...sliderSettings}>
+                    {/* slick needs more slides than it shows to loop; with fewer,
+                        `infinite` would clone them into duplicates. */}
+                    <Slider key={slidesToShow} {...sliderSettings} infinite={programsData.length > slidesToShow}>
                         {programsData.map((program) => (
                             <div key={program.id} className="ngi-program-slide-item">
                                 <div className={`ngi-program-card ${program.id} ${program.registrationsOpen ? 'is-open' : ''}`}>

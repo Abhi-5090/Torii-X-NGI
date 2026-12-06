@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { getRegistrationsCollection } from '../../../../../lib/mongodb';
 import { isAuthenticated } from '../../../../../lib/dashboard-auth';
 import { eligibleRoster } from '../../../../../lib/registration-eligibility';
-import { PROGRAM_BY_KEY, REGISTRATION_PROGRAMS } from '../../../../../lib/registration-schema';
+import { PROGRAM_BY_KEY, REGISTRATION_PROGRAMS, buildIntakeView } from '../../../../../lib/registration-schema';
+import { getIntakeStatusMap } from '../../../../../lib/catalog-store';
 import {
     resolveRange,
     rangeMatch,
@@ -31,6 +32,8 @@ export async function GET(request) {
     }
 
     const range = resolveRange(request.nextUrl.searchParams.get('range'));
+    // Open/closed comes from Admin → Programs & Courses (withIntakeStatus).
+    const intakeView = buildIntakeView(await getIntakeStatusMap());
     // ?program=<key> scopes every figure to one intake; anything else is all programs.
     const program = PROGRAM_BY_KEY[request.nextUrl.searchParams.get('program')] || null;
 
@@ -207,7 +210,7 @@ export async function GET(request) {
             key: p.key,
             name: p.programName,
             code: p.code,
-            open: p.open,
+            open: intakeView.byKey[p.key].open,
             passoutYear: p.passoutYear,
             yearLabel: p.yearLabel,
             badge: p.badge,
@@ -292,7 +295,7 @@ export async function GET(request) {
 
         const moonCoder = {
             programName: MOON.programName,
-            open: MOON.open,
+            open: intakeView.byKey[MOON.key].open,
             eligible: roster.length,
             registered: moonTotal,
             registeredInRange: facet.moonByBatch.reduce((s, r) => s + r.n, 0),

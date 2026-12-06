@@ -1686,11 +1686,12 @@ export const programsData = [
             */
         ]
     },
-    /* HIDDEN: Owl Coder and Moon Coder are commented out so they are not displayed.
-       To show them again, remove this comment wrapper. (Their courses in
-       courses.jsx are hidden the same way.)
+    // Owl Coder and Moon Coder are not offered right now: `visible: false` keeps
+    // them off the site, while the catalogue still copies them into the admin
+    // (Admin → Website → Programs We Offer), where one switch shows them again.
     {
         id: 'owlcoder',
+        visible: false,
         icon: '🦉',
         name: 'Owl Coder',
         year: 'Exclusive For 2028 Passouts',
@@ -1927,6 +1928,7 @@ export const programsData = [
     },
     {
         id: 'mooncoder',
+        visible: false,
         icon: '🌙',
         name: 'Moon Coder',
         year: 'Exclusive For 2029 Passouts',
@@ -2097,7 +2099,10 @@ export const programsData = [
             }
         ]
     }
-    */
 ];
 
 export default programsData;
+
+// Syllabi that are not inside any programme. The catalogue copies these into
+// the admin as hidden courses (see lib/catalog-view.js). NGI has none.
+export const UNLISTED_COURSES = [];

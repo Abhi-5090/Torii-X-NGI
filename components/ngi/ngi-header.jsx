@@ -6,12 +6,18 @@ const navItems = [
     { label: 'Who We Are', href: '#who-we-are' },
     { label: 'Programs', href: '#programs' },
     { label: 'Courses', href: '#courses' },
+    { label: 'Selection Process', href: '#selection-process' },
+    // Any section switched off in Admin → Website is filtered out below
+    // (hiddenSections), so no link ever scrolls to a section that isn't there.
     { label: 'Events', href: '#events' },
     { label: 'Our Team', href: '#team' },
     { label: 'Contact Us', href: '#contact' },
 ];
 
-const NgiHeader = ({ onOpenRegister, onOpenAnnouncements, onOpenWhatsApp, announcementCount = 0 }) => {
+const NgiHeader = ({ onOpenRegister, onOpenAnnouncements, onOpenWhatsApp, announcementCount = 0, hiddenSections = [] }) => {
+    // Any section switched off in Admin → Website is dropped from the nav, so no
+    // link ever scrolls to a section that isn't on the page.
+    const visibleNav = navItems.filter((item) => !hiddenSections.includes(item.href.substring(1)));
     const [isScrolled, setIsScrolled] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [activeSection, setActiveSection] = useState('');
@@ -95,7 +101,7 @@ const NgiHeader = ({ onOpenRegister, onOpenAnnouncements, onOpenWhatsApp, announ
                     </div>
 
                     <ul className="ngi-nav">
-                        {navItems.map((item) => (
+                        {visibleNav.map((item) => (
                             <li key={item.href}>
                                 <a
                                     href={item.href}
@@ -177,7 +183,7 @@ const NgiHeader = ({ onOpenRegister, onOpenAnnouncements, onOpenWhatsApp, announ
                     {/* Section links only — Register and Join Community live
                         permanently in the header, so duplicating them here would
                         give the same action two places to live. */}
-                    {navItems.map((item) => (
+                    {visibleNav.map((item) => (
                         <li key={item.href}>
                             <a href={item.href} onClick={(e) => handleNavClick(e, item.href)}>
                                 {item.label}

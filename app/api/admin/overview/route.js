@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { isAuthenticated } from '../../../../lib/dashboard-auth';
 import { getRegistrationsCollection, getAnnouncementsCollection } from '../../../../lib/mongodb';
 import { startOfISTDay } from '../../../../lib/analytics-range';
-import { REGISTRATION_PROGRAMS } from '../../../../lib/registration-schema';
+import { REGISTRATION_PROGRAMS, buildIntakeView } from '../../../../lib/registration-schema';
+import { getIntakeStatusMap } from '../../../../lib/catalog-store';
 import { eligibleRoster } from '../../../../lib/registration-eligibility';
 import { listPrograms, programStats } from '../../../../lib/coding-profiles/program-store';
 
@@ -23,7 +24,8 @@ export async function GET(request) {
     const now = new Date();
     const todayStart = startOfISTDay(now);
     const weekStart = new Date(todayStart.getTime() - 6 * 24 * 60 * 60 * 1000);
-    const open = REGISTRATION_PROGRAMS.find((p) => p.open) || null;
+    // Open/closed comes from Admin → Programs & Courses (withIntakeStatus).
+    const open = buildIntakeView(await getIntakeStatusMap()).programs.find((p) => p.open) || null;
 
     const registrations = (async () => {
         const collection = await getRegistrationsCollection();

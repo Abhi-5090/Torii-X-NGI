@@ -1,387 +1,30 @@
 'use client'
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import programsData from './programs-data';
+import { CatalogIcon } from './catalog-icons';
 import ProgramDetailModal from './program-detail-modal';
+import { withOrdinalSup } from './ordinal';
 
-// Distinct course items linked to programs with rich highlights
-const coursesList = [
-    // ---- 1st Year: Bamboo Coder ----
-    {
-        id: 'bamboo-c',
-        programId: 'bamboo',
-        title: 'C Programming & Logic Building',
-        category: 'core',
-        categoryLabel: 'Foundation',
-        programName: 'Bamboo Coder',
-        programYear: '1st Year',
-        modulesCount: '9 Modules',
-        accentColor: 'var(--ngi-primary)',
-        accentGradient: 'linear-gradient(135deg, var(--ngi-secondary) 0%, var(--ngi-primary) 100%)',
-        accentBg: 'var(--ngi-bg-coral-tint)',
-        icon: (
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="4" y="4" width="16" height="16" rx="2" />
-                <rect x="9" y="9" width="6" height="6" />
-                <line x1="9" y1="1" x2="9" y2="4" />
-                <line x1="15" y1="1" x2="15" y2="4" />
-                <line x1="9" y1="20" x2="9" y2="23" />
-                <line x1="15" y1="20" x2="15" y2="23" />
-                <line x1="20" y1="9" x2="23" y2="9" />
-                <line x1="20" y1="14" x2="23" y2="14" />
-                <line x1="1" y1="9" x2="4" y2="9" />
-                <line x1="1" y1="14" x2="4" y2="14" />
-            </svg>
-        ),
-        description: 'Master computer science fundamentals, memory models, pointer arithmetic, 2D arrays, strings, pointers and structures.',
-        highlights: [
-            'Pointer arithmetic & dynamic memory management',
-            'Searching, sorting & matrix problem solving'
-        ],
-        tags: ['C Fundamentals', 'Pointer Arithmetic', 'Dynamic Memory', 'Structures', 'Modular Design'],
-        courseIndex: 0,
-    },
-    {
-        id: 'bamboo-python',
-        programId: 'bamboo',
-        title: 'Python Programming & Logic Building',
-        category: 'core',
-        categoryLabel: 'Foundation',
-        programName: 'Bamboo Coder',
-        programYear: '1st Year',
-        accentColor: 'var(--ngi-primary)',
-        accentGradient: 'linear-gradient(135deg, var(--ngi-secondary) 0%, var(--ngi-primary) 100%)',
-        accentBg: 'var(--ngi-bg-coral-tint)',
-        modulesCount: '9 Modules',
-        icon: (
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="16 18 22 12 16 6" />
-                <polyline points="8 6 2 12 8 18" />
-                <line x1="14" y1="4" x2="10" y2="20" />
-            </svg>
-        ),
-        description: 'Learn to think like a programmer with Python: clean syntax, strong logic building and problem solving with lists, strings, dictionaries, files and OOP basics.',
-        highlights: [
-            'Loops, functions & recursion for logic building',
-            'Lists, strings, dictionaries & sets in practice'
-        ],
-        tags: ['Python Basics', 'Logic Building', 'Lists & Strings', 'Dictionaries & Sets', 'OOP Basics'],
-        courseIndex: 1,
-    },
-    // ---- 2nd Year: SkillUp Coder ----
-    {
-        id: 'skillup-problem-solving-dsa',
-        programId: 'skillup',
-        title: 'Data Structures',
-        category: 'dsa',
-        categoryLabel: 'Data Structures',
-        programName: 'SkillUp Coder',
-        programYear: '2nd Year',
-        modulesCount: '10 Modules',
-        accentColor: 'var(--ngi-secondary)',
-        accentGradient: 'linear-gradient(135deg, var(--ngi-tertiary) 0%, var(--ngi-secondary) 100%)',
-        accentBg: 'var(--ngi-bg-warm-tint)',
-        icon: (
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="5" r="3" />
-                <circle cx="5" cy="19" r="3" />
-                <circle cx="19" cy="19" r="3" />
-                <line x1="12" y1="8" x2="5" y2="16" />
-                <line x1="12" y1="8" x2="19" y2="16" />
-            </svg>
-        ),
-        description: 'One end-to-end track from programming fundamentals through core data structures and algorithms — arrays, strings, searching, sorting, hashing, recursion, stacks, queues, linked lists and trees.',
-        highlights: [
-            'Big-O analysis, hashing, two pointers & sliding window',
-            'Stacks, queues, linked lists & binary tree traversals'
-        ],
-        tags: ['Arrays & Strings', 'Searching & Sorting', 'Hashing & Sets', 'Recursion', 'Linked Lists & Trees'],
-        courseIndex: 0,
-    },
-    {
-        id: 'skillup-java',
-        programId: 'skillup',
-        title: 'Java Programming',
-        category: 'core',
-        categoryLabel: 'Programming',
-        programName: 'SkillUp Coder',
-        programYear: '2nd Year',
-        accentColor: 'var(--ngi-secondary)',
-        accentGradient: 'linear-gradient(135deg, var(--ngi-tertiary) 0%, var(--ngi-secondary) 100%)',
-        accentBg: 'var(--ngi-bg-warm-tint)',
-        modulesCount: '9 Modules',
-        icon: (
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M17 8h1a3 3 0 0 1 0 6h-1" />
-                <path d="M3 8h14v7a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z" />
-                <line x1="7" y1="2" x2="7" y2="5" />
-                <line x1="11" y1="2" x2="11" y2="5" />
-            </svg>
-        ),
-        description: 'Master Java from the ground up: methods and arrays, object-oriented programming, exception handling and the Collections Framework every Java interview expects.',
-        highlights: [
-            'OOP: encapsulation, inheritance, polymorphism & abstraction',
-            'Collections Framework, lambdas & streams'
-        ],
-        tags: ['Java Fundamentals', 'OOP', 'Exception Handling', 'Collections', 'Streams'],
-        courseIndex: 1,
-    },
-    {
-        id: 'skillup-industry-readiness',
-        programId: 'skillup',
-        title: 'Industry Readiness',
-        category: 'career',
-        categoryLabel: 'Career Skills',
-        programName: 'SkillUp Coder',
-        programYear: '2nd Year',
-        accentColor: 'var(--ngi-secondary)',
-        accentGradient: 'linear-gradient(135deg, var(--ngi-tertiary) 0%, var(--ngi-secondary) 100%)',
-        accentBg: 'var(--ngi-bg-warm-tint)',
-        modulesCount: '7 Modules',
-        icon: (
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="7" width="20" height="14" rx="2" />
-                <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
-                <line x1="2" y1="13" x2="22" y2="13" />
-            </svg>
-        ),
-        description: 'Bridge college and the workplace: Git and GitHub, web and SQL basics, industry practices, aptitude, communication skills and mock interviews.',
-        highlights: [
-            'Git, GitHub, SQL & industry engineering practices',
-            'Aptitude, resume building & mock interviews'
-        ],
-        tags: ['Git & GitHub', 'SQL', 'Agile', 'Aptitude', 'Mock Interviews'],
-        courseIndex: 2,
-    },
-    // ---- 3rd Year: AI Ready Engineer ----
-    {
-        id: 'aiready-ai-engineer',
-        programId: 'aiready',
-        title: 'AI Engineer',
-        category: 'ai',
-        categoryLabel: 'AI Engineering',
-        programName: 'AI Ready Engineer',
-        programYear: '3rd Year',
-        accentColor: 'var(--ngi-primary)',
-        accentGradient: 'var(--ngi-gradient-primary)',
-        accentBg: 'var(--ngi-bg-warm-offwhite)',
-        modulesCount: '9 Modules',
-        icon: (
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
-                <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
-            </svg>
-        ),
-        description: 'From Python to production AI: machine learning and deep learning, generative AI with LLM APIs, RAG, AI agents and deploying complete AI applications.',
-        highlights: [
-            'LLM APIs, prompt engineering, RAG & AI agents',
-            'Build and deploy an end-to-end AI capstone'
-        ],
-        tags: ['Machine Learning', 'Generative AI', 'RAG', 'AI Agents', 'Deployment'],
-        courseIndex: 0,
-    },
-    {
-        id: 'aiready-placement-readiness',
-        programId: 'aiready',
-        title: 'Placement Readiness',
-        category: 'dsa',
-        categoryLabel: 'Placements',
-        programName: 'AI Ready Engineer',
-        programYear: '3rd Year',
-        accentColor: 'var(--ngi-primary)',
-        accentGradient: 'var(--ngi-gradient-primary)',
-        accentBg: 'var(--ngi-bg-warm-offwhite)',
-        modulesCount: '10 Modules',
-        icon: (
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M8 21h8" />
-                <line x1="12" y1="17" x2="12" y2="21" />
-                <path d="M7 4h10v5a5 5 0 0 1-10 0z" />
-                <path d="M17 5h3v2a3 3 0 0 1-3 3" />
-                <path d="M7 5H4v2a3 3 0 0 0 3 3" />
-            </svg>
-        ),
-        description: 'Get placement-ready with coding, competitive coding and data structures & algorithms: interview patterns, regular contests and company-wise mock interviews.',
-        highlights: [
-            'DSA interview patterns: trees, graphs & dynamic programming',
-            'Competitive coding contests & company-wise mock interviews'
-        ],
-        tags: ['Coding', 'Competitive Coding', 'DSA', 'Contests', 'Mock Interviews'],
-        courseIndex: 1,
-    },
-    /* HIDDEN (archived): previous AI Ready courses (Full Stack + AI, Flutter + AI, AWS + AI, ServiceNow)
-       are commented out so they are not displayed. Remove this wrapper to show them.
-    {
-        id: 'aiready-fullstack',
-        programId: 'aiready',
-        title: 'Full Stack Development + AI Integration',
-        category: 'dev',
-        categoryLabel: 'Full Stack',
-        programName: 'AI Ready Program',
-        programYear: '3rd Year',
-        modulesCount: '8 Modules',
-        accentColor: 'var(--ngi-primary)',
-        accentGradient: 'var(--ngi-gradient-primary)',
-        accentBg: 'var(--ngi-bg-coral-tint)',
-        icon: (
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="16 18 22 12 16 6" />
-                <polyline points="8 6 2 12 8 18" />
-                <line x1="14" y1="4" x2="10" y2="20" />
-            </svg>
-        ),
-        description: 'End-to-end modern web engineering with HTML5, CSS3, JavaScript, React.js, Node.js, Express, MongoDB, and Generative AI APIs.',
-        highlights: [
-            'Full-stack MERN with JWT authentication',
-            'Streaming AI chatbots & Docker deployments'
-        ],
-        tags: ['React.js', 'Node.js & Express', 'MongoDB Atlas', 'Gemini / Claude AI', 'Docker CI/CD'],
-        courseIndex: 0,
-    },
-    {
-        id: 'aiready-flutter',
-        programId: 'aiready',
-        title: 'Google Flutter + AI Integration',
-        category: 'dev',
-        categoryLabel: 'Mobile App',
-        programName: 'AI Ready Program',
-        programYear: '3rd Year',
-        modulesCount: '8 Modules',
-        accentColor: 'var(--ngi-secondary)',
-        accentGradient: 'linear-gradient(135deg, var(--ngi-tertiary) 0%, var(--ngi-secondary) 100%)',
-        accentBg: 'var(--ngi-bg-warm-tint)',
-        icon: (
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
-                <line x1="12" y1="18" x2="12.01" y2="18" />
-            </svg>
-        ),
-        description: 'Cross-platform mobile app development with Dart, Material Design, Provider state management, Firebase, and AI Chatbots.',
-        highlights: [
-            'Android & iOS apps from single Dart codebase',
-            'Play Store & App Store production publishing'
-        ],
-        tags: ['Dart OOP', 'Flutter SDK', 'Provider', 'Firebase Auth', 'Play & App Store'],
-        courseIndex: 1,
-    },
-    {
-        id: 'aiready-cloud-devops',
-        programId: 'aiready',
-        title: 'AWS Cloud and Devops + AI Integration',
-        category: 'cloud',
-        categoryLabel: 'Cloud & DevOps',
-        programName: 'AI Ready Program',
-        programYear: '3rd Year',
-        modulesCount: '5 Modules',
-        accentColor: 'var(--ngi-tertiary)',
-        accentGradient: 'linear-gradient(135deg, var(--ngi-secondary) 0%, var(--ngi-tertiary) 100%)',
-        accentBg: 'var(--ngi-bg-warm-offwhite)',
-        icon: (
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
-            </svg>
-        ),
-        description: 'Hands-on enterprise cloud training covering Networking, Linux, AWS Services, Docker, Kubernetes EKS, Terraform, and Amazon Bedrock.',
-        highlights: [
-            'Kubernetes (EKS), Terraform & CI/CD automation',
-            'GenAI on AWS (Bedrock, AgentCore, Q Developer)'
-        ],
-        tags: ['AWS Core (EC2/S3/VPC)', 'Docker & EKS', 'Terraform IaC', 'Amazon Bedrock AI', 'AWS Cert Prep'],
-        courseIndex: 2,
-    },
-    {
-        id: 'aiready-servicenow',
-        programId: 'aiready',
-        title: 'ServiceNow Platform Engineering',
-        category: 'cloud',
-        categoryLabel: 'Platform Eng',
-        programName: 'AI Ready Program',
-        programYear: '3rd Year',
-        modulesCount: '15 Modules',
-        accentColor: 'var(--ngi-primary)',
-        accentGradient: 'linear-gradient(135deg, var(--ngi-secondary) 0%, var(--ngi-primary) 100%)',
-        accentBg: 'var(--ngi-bg-coral-tint)',
-        icon: (
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="3" />
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-            </svg>
-        ),
-        description: 'Enterprise IT automation, GlideRecord scripting, Flow Designer, IntegrationHub, Now Assist AI, and CSA / CAD certification prep.',
-        highlights: [
-            'GlideRecord & client-server script includes',
-            'CSA & CAD certification checkpoint prep'
-        ],
-        tags: ['Now Platform', 'GlideRecord Scripting', 'Flow Designer', 'Now Assist AI', 'CSA & CAD Prep'],
-        courseIndex: 3,
-    },
-    */
-    /* HIDDEN: Owl Coder and Moon Coder courses (their programs are hidden in
-       programs-data.js). Remove this wrapper to show them again.
-    {
-        id: 'owl-cp-dsa',
-        programId: 'owlcoder',
-        title: 'Advanced Competitive Programming & DSA',
-        category: 'dsa',
-        categoryLabel: 'Expert CP',
-        programName: 'Owl Coder',
-        programYear: 'Exclusive 2028 Passouts',
-        modulesCount: '21 Modules',
-        accentColor: 'var(--ngi-primary)',
-        accentGradient: 'var(--ngi-gradient-primary)',
-        accentBg: 'var(--ngi-bg-coral-tint)',
-        icon: (
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <polygon points="12 2 2 7 12 12 22 7 12 2" />
-                <polyline points="2 17 12 22 22 17" />
-                <polyline points="2 12 12 17 22 12" />
-            </svg>
-        ),
-        description: 'Elite competitive programming track covering advanced trees, graphs, Tries, segment trees, DP with bitmasks, and number theory.',
-        highlights: [
-            'Segment Trees, Fenwick Trees & Tries',
-            'String algorithms (KMP, Z-Algo) & Bitmask DP'
-        ],
-        tags: ['Advanced Graphs', 'Segment Trees', 'Tries & Bitmask DP', 'String Algorithms', 'Number Theory'],
-        courseIndex: 0,
-    },
-    {
-        id: 'moon-dsa-ready',
-        programId: 'mooncoder',
-        title: 'Core Problem Solving & DSA Readiness',
-        category: 'dsa',
-        categoryLabel: 'DSA Ready',
-        programName: 'Moon Coder',
-        programYear: 'Exclusive 2029 Passouts',
-        modulesCount: '15 Modules',
-        accentColor: 'var(--ngi-secondary)',
-        accentGradient: 'linear-gradient(135deg, var(--ngi-tertiary) 0%, var(--ngi-secondary) 100%)',
-        accentBg: 'var(--ngi-bg-warm-tint)',
-        icon: (
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-            </svg>
-        ),
-        description: 'Structured 15-module problem-solving curriculum from fundamentals through arrays, strings, recursion, hashing, and backtracking.',
-        highlights: [
-            'Array math, matrices & palindrome patterns',
-            'Recursion state trees & basic backtracking'
-        ],
-        tags: ['Array Math', 'Strings & Palindromes', 'Recursion Stacks', 'HashMaps & HashSets', 'Backtracking'],
-        courseIndex: 0,
-    }
-    */
-];
+// The cards come from the catalogue (Admin → Programs & Courses → Courses):
+// `cards` in the shape below (toSiteCourseCard in lib/catalog-view.js), shown
+// ones only, in admin order. The hard-coded list that used to live here — and
+// the commented-out PARKED_COURSES — moved to courses-data.js, which seeds the
+// catalogue and is its fallback.
+//
+// A card opens the syllabus of ITS OWN course (by key) inside its programme's
+// modal. It used to open "position N of the programme's course list", which
+// opened the wrong syllabus whenever that list changed.
 
 // How many cards to reveal before "View More" kicks in, per viewport.
 // Desktop shows everything (no collapse); mobile/tablet collapse with a
 // fixed-height internal scroller.
-const getLayout = (width) => {
-    if (width <= 767) return { count: 3, collapsible: true };   // mobile: 1 col × 3
-    if (width <= 1199) return { count: 4, collapsible: true };  // tablet: 2 cols × 2 rows
-    return { count: coursesList.length, collapsible: false };   // desktop: show all
+const getLayout = (width, total) => {
+    if (width <= 767) return { count: 3, collapsible: total > 3 };   // mobile: 1 col × 3
+    if (width <= 1199) return { count: 4, collapsible: total > 4 };  // tablet: 2 cols × 2 rows
+    return { count: total, collapsible: false };                     // desktop: show all
 };
 
-const Courses = () => {
+const Courses = ({ cards = [], programs = [], coursesByKey = {} }) => {
+    const coursesList = cards;
     const [selectedProgram, setSelectedProgram] = useState(null);
     const [modalCourseIndex, setModalCourseIndex] = useState(0);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -401,7 +44,7 @@ const Courses = () => {
     // Track viewport → decide how many cards show before collapsing.
     useEffect(() => {
         const apply = () => {
-            const { count, collapsible: c } = getLayout(window.innerWidth);
+            const { count, collapsible: c } = getLayout(window.innerWidth, coursesList.length);
             setVisibleCount(count);
             setCollapsible(c);
             if (!c) setExpanded(false); // desktop is always fully expanded
@@ -409,7 +52,7 @@ const Courses = () => {
         apply();
         window.addEventListener('resize', apply);
         return () => window.removeEventListener('resize', apply);
-    }, []);
+    }, [coursesList.length]);
 
     // Measure the exact pixel height of the first `visibleCount` cards. The grid
     // locks to this height so "View More" scrolls the remaining cards inside it
@@ -459,13 +102,35 @@ const Courses = () => {
 
     const remaining = coursesList.length - visibleCount;
 
+    // Open this card's syllabus inside its programme's modal (so the other
+    // courses of the programme are one tab away). If the course is not in that
+    // programme — or the card names no programme — the modal shows the course
+    // on its own under the card's programme label.
     const handleOpenSyllabus = (course) => {
-        const foundProgram = programsData.find(p => p.id === course.programId);
-        if (foundProgram) {
-            setSelectedProgram(foundProgram);
-            setModalCourseIndex(course.courseIndex);
+        const program = programs.find((p) => p.id === course.programId);
+        const index = program ? program.courses.findIndex((c) => c.id === course.id) : -1;
+        if (program && index >= 0) {
+            setSelectedProgram(program);
+            setModalCourseIndex(index);
             setIsModalOpen(true);
+            return;
         }
+        const syllabus = coursesByKey[course.id];
+        if (!syllabus) return;
+        setSelectedProgram({
+            ...(program || {}),
+            id: program?.id || course.id,
+            name: program?.name || course.programName || course.title,
+            year: program?.year || course.programYear || '',
+            badge: program?.badge || course.categoryLabel,
+            themeColor: program?.themeColor || course.accentColor,
+            accentBg: program?.accentBg || course.accentBg,
+            headerIcon: program?.headerIcon || course.icon,
+            whatWeOffer: false,
+            courses: [syllabus],
+        });
+        setModalCourseIndex(0);
+        setIsModalOpen(true);
     };
 
     const handleCloseModal = () => {
@@ -484,6 +149,12 @@ const Courses = () => {
                     {/* Section Header */}
                     <div className="ngi-section-title" data-sal="slide-up" data-sal-delay="100" data-sal-duration="800">
                         <h2>Courses We <span>Offer</span></h2>
+                        {/* Names only what is on the list below it. Full Stack and
+                            Flutter were parked 2026-11-03, so the old line —
+                            "...advanced competitive programming, full-stack web
+                            development and cross-platform mobile engineering." —
+                            promised two courses the grid no longer shows. Restore
+                            it when those cards come back. */}
                         <p>
                             From C and Python foundations in the first year, through data structures, Java and industry
                             readiness, to AI engineering and placement preparation in the third.
@@ -501,7 +172,7 @@ const Courses = () => {
                         {coursesList.map((course, idx) => (
                             <div
                                 key={course.id}
-                                className="ngi-course-card"
+                                className={`ngi-course-card ${course.featured ? 'is-featured' : ''}`}
                                 data-sal="slide-up"
                                 data-sal-delay={`${80 + (idx % 3) * 60}`}
                                 data-sal-duration="650"
@@ -527,11 +198,12 @@ const Courses = () => {
                                         className="ngi-course-icon-wrapper"
                                         style={{ background: course.accentGradient }}
                                     >
-                                        {course.icon}
+                                        <CatalogIcon icon={course.icon} size={28} strokeWidth={2.2} />
                                     </div>
                                     <div className="ngi-course-head-text">
                                         <span className="ngi-course-program-link">
-                                            {course.programName} • {course.programYear}
+                                            {course.programName} •{' '}
+                                            <span className="ngi-course-program-year">{withOrdinalSup(course.programYear)}</span>
                                         </span>
                                         <h3 className="ngi-course-title">{course.title}</h3>
                                     </div>
@@ -541,7 +213,7 @@ const Courses = () => {
                                 <p className="ngi-course-desc">{course.description}</p>
 
                                 {/* Highlights */}
-                                {course.highlights && (
+                                {course.highlights?.length > 0 && (
                                     <ul className="ngi-course-highlights-list">
                                         {course.highlights.map((item, hIdx) => (
                                             <li key={hIdx}>

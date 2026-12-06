@@ -39,6 +39,8 @@
   --ngi-border:              #E2E8F0;
   --ngi-border-bootstrap:    #DEE2E6;
   --ngi-border-dark:         #1E293B;
+  --ngi-border-strong:       #CBD5E1; // Slate 300 — idle carousel dots (events)
+  --ngi-border-coral:        #FBE3D6; // warm hairline on coral-tint panels (events detail)
 
   // ── Shadows ──
   --ngi-shadow-card:         0 10px 40px rgba(15, 23, 42, 0.06);
@@ -49,8 +51,18 @@
   // ── Status / Feedback ──
   --ngi-success:             #10B981;
   --ngi-danger:              #EF4444;
+  // Status tints (ported with the admin-managed website from VVITU, 2026-12-04)
+  --ngi-danger-tint:         rgba(239, 68, 68, 0.08);  // closed-state fills
+  --ngi-danger-border:       rgba(239, 68, 68, 0.28);
+  --ngi-danger-strong:       #B91C1C;                  // closed-state text on tint
+  --ngi-success-tint:        rgba(16, 185, 129, 0.1);  // "saved", "on the list" fills
+  --ngi-success-strong:      #047857;                  // success text on its tint / on white
+  --ngi-warning-strong:      #8A5A10;                  // amber text on --ngi-bg-warm-tint
+  --ngi-glass-border:        rgba(148, 163, 184, 0.45);
+  --ngi-glass-sheen:         rgba(255, 255, 255, 1);
   --ngi-warning:             #F59E0B;
   --ngi-info:                #0EA5E9;
+  --ngi-info-strong:         #0369A1;                  // info text on its tint (admin events notes)
 
   // ── WhatsApp ──
   --ngi-whatsapp:            #25D366;
