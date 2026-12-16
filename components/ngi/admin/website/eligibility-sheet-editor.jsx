@@ -31,7 +31,9 @@ async function gzipBody(text) {
     return { body: blob, headers: { 'Content-Type': 'application/octet-stream', 'x-body-gzip': '1' } };
 }
 
-export default function EligibilitySheetEditor({ listId, fileName, onApply, onClose }) {
+// Also edits a stage's results sheet (stage-results-field.jsx): `results`
+// changes the wording ("shortlisted") and lets the sheet have no USN column.
+export default function EligibilitySheetEditor({ listId, fileName, onApply, onClose, results = false }) {
     const { unauthorized } = useAdmin();
     const [mounted, setMounted] = useState(false);
     const [cols, setCols] = useState(null);   // [{ id, name, orig }]
@@ -114,13 +116,14 @@ export default function EligibilitySheetEditor({ listId, fileName, onApply, onCl
             if (isBlank(r, cols)) return;
             filled += 1;
             const u = usnId ? normalizeUsn(r.v[usnId]) : '';
-            if (!u) missing.add(r.k);
+            // A results sheet without a USN column has nothing to flag.
+            if (!u) { if (usnId || !results) missing.add(r.k); }
             else counts.set(u, (counts.get(u) || 0) + 1);
         });
         const dupUsns = new Set([...counts].filter(([, n]) => n > 1).map(([u]) => u));
         const dup = new Set(rows.filter((r) => usnId && dupUsns.has(normalizeUsn(r.v[usnId]))).map((r) => r.k));
         return { filled, unique: counts.size, missing, dup, dupCount: dupUsns.size };
-    }, [rows, cols, usnId]);
+    }, [rows, cols, usnId, results]);
 
     // ── What is shown (search / problems only) ──
     const shown = useMemo(() => {
@@ -270,13 +273,14 @@ export default function EligibilitySheetEditor({ listId, fileName, onApply, onCl
         const lower = names.map((n) => n.toLowerCase());
         const twice = lower.findIndex((n, i) => lower.indexOf(n) !== i);
         if (twice >= 0) { setProblem(`Two columns are called “${names[twice]}”. Please give each column its own heading.`); document.getElementById(`wse-h-${cols[twice].id}`)?.focus(); return; }
-        if (!usnId || !cols.some((c) => c.id === usnId)) { setProblem('Choose which column holds the USN (click “Set as USN” on a column).'); return; }
+        if (!results && (!usnId || !cols.some((c) => c.id === usnId))) { setProblem('Choose which column holds the USN (click “Set as USN” on a column).'); return; }
         if (!health.filled) { setProblem('The list has no candidates. Add at least one row.'); return; }
         setSaving(true); setProblem('');
         try {
             const payload = {
                 columns: names,
-                usnColumn: cols.find((c) => c.id === usnId).name.trim(),
+                usnColumn: cols.find((c) => c.id === usnId)?.name.trim() || '',
+                ...(results ? { usnOptional: true } : {}),
                 rows: rows.filter((r) => !isBlank(r, cols)).map((r) => cols.map((c) => String(r.v[c.id] ?? ''))),
             };
             const { body, headers } = await gzipBody(JSON.stringify(payload));
@@ -303,8 +307,10 @@ export default function EligibilitySheetEditor({ listId, fileName, onApply, onCl
             <div className="web-sheet" role="dialog" aria-modal="true" aria-labelledby="wse-title">
                 <header className="web-sheet-head">
                     <div className="web-sheet-title">
-                        <strong id="wse-title">Edit eligibility list</strong>
-                        <span>{fileName || 'Eligibility list'}{cols && <> · <b>{fmt(health.unique)}</b> eligible · {fmt(health.filled)} row{health.filled === 1 ? '' : 's'} · {cols.length} column{cols.length === 1 ? '' : 's'}</>}</span>
+                        <strong id="wse-title">{results ? 'Edit results' : 'Edit eligibility list'}</strong>
+                        {results
+                            ? <span>{fileName || 'Results'}{cols && <> · <b>{fmt(health.filled)}</b> shortlisted · {cols.length} column{cols.length === 1 ? '' : 's'}</>}</span>
+                            : <span>{fileName || 'Eligibility list'}{cols && <> · <b>{fmt(health.unique)}</b> eligible · {fmt(health.filled)} row{health.filled === 1 ? '' : 's'} · {cols.length} column{cols.length === 1 ? '' : 's'}</>}</span>}
                     </div>
                     <button type="button" className="evm-icon-btn" onClick={close} aria-label="Close" title="Close"><IconX /></button>
                 </header>

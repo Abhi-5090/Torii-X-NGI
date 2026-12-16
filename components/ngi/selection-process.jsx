@@ -10,6 +10,14 @@ import ProcessRegisterModal from './process-register-modal';
 
 // The attachment viewer (book page-turns) loads only when a student opens one.
 const AttachmentViewer = dynamic(() => import('./attachment-viewer'), { ssr: false });
+const StageResults = dynamic(() => import('./stage-results'), { ssr: false });
+
+// A stage's "Results" button (the modal itself loads on the first click).
+const IconResults = () => (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" /><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" />
+    </svg>
+);
 
 // On the cover: at most this many attachment chips; the rest behind "+N".
 const COVER_CHIPS = 2;
@@ -395,6 +403,7 @@ const SelectionProcess = ({ processes }) => {
     const [active, setActive] = useState(0);
     const [registering, setRegistering] = useState(null);
     const [viewing, setViewing] = useState(null); // { process, start }
+    const [results, setResults] = useState(null); // { processId, step } — a stage's announced results
     const process = list[active] || list[0];
     const steps = process.steps;
     const multi = list.length > 1;
@@ -613,12 +622,28 @@ const SelectionProcess = ({ processes }) => {
                                     </span>
 
                                     <article className="ngi-sp-card">
-                                        <header className="ngi-sp-card-head">
-                                            {s.kicker && <span className="ngi-sp-kicker">{s.kicker}</span>}
-                                            <h3 className="ngi-sp-title">
-                                                <span className="ngi-sp-title-step">{s.step}</span>
-                                                {s.title}
-                                            </h3>
+                                        <header className={`ngi-sp-card-head${s.results && process.id ? ' has-results' : ''}`}>
+                                            <div className="ngi-sp-card-head-text">
+                                                {s.kicker && <span className="ngi-sp-kicker">{s.kicker}</span>}
+                                                <h3 className="ngi-sp-title">
+                                                    <span className="ngi-sp-title-step">{s.step}</span>
+                                                    {s.title}
+                                                </h3>
+                                            </div>
+                                            {/* The shortlist of this stage, once the admin has announced it. */}
+                                            {s.results && process.id && (
+                                                <button
+                                                    type="button"
+                                                    className="ngi-sp-results-btn"
+                                                    onClick={() => setResults({ processId: process.id, step: s })}
+                                                    aria-haspopup="dialog"
+                                                    aria-label={`Results of ${s.title} — ${s.results.count} shortlisted`}
+                                                >
+                                                    <span className="ngi-sp-results-icon" aria-hidden="true"><IconResults /></span>
+                                                    <span>Results</span>
+                                                    {s.results.count > 0 && <b aria-hidden="true">{s.results.count.toLocaleString('en-IN')}</b>}
+                                                </button>
+                                            )}
                                         </header>
 
                                         {s.badges && (
@@ -682,6 +707,11 @@ const SelectionProcess = ({ processes }) => {
             {registering && (
                 <ProcessRegisterModal process={registering} onClose={() => setRegistering(null)} />
             )}
+            <AnimatePresence>
+                {results && (
+                    <StageResults key={`${results.processId}/${results.step.id}`} processId={results.processId} step={results.step} onClose={() => setResults(null)} />
+                )}
+            </AnimatePresence>
             {viewing && (
                 <AttachmentViewer
                     processName={viewing.process.name}

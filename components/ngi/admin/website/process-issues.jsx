@@ -44,6 +44,8 @@ const STEP_FIELDS = [
     ['note', 'Note', 'n'],
     ['channels', 'How students hear about it', 'ch'],
     ['outcome', 'Outcome', 'o'],
+    ['results', 'Results', 'r'],
+    ['resultsNote', 'Results message', 'r'],
 ];
 
 const QUESTION_FIELDS = [

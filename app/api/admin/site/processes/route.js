@@ -4,7 +4,7 @@ import { validateProcess } from '../../../../../lib/site-schema';
 import { uniqueKey } from '../../../../../lib/catalog-store';
 import { withCoverImageId, missingUploads, settleUploads } from '../../../../../lib/site-store';
 import { siteChanged } from '../../../../../lib/site-admin';
-import { resolveEligibility } from '../../../../../lib/eligibility-store';
+import { resolveEligibility, resolveResults } from '../../../../../lib/eligibility-store';
 import { json, unauthorized, invalid, readJson } from '../../../../../lib/catalog-admin';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +19,10 @@ export async function POST(request) {
         // An eligibility list must still exist; its details come from the database.
         const elig = await resolveEligibility(value.registration);
         if (elig.errors) return invalid(elig.errors, 'The eligibility list has expired. Please upload it again.');
-        const record = withCoverImageId({ ...value, registration: elig.registration });
+        // Each stage's results sheet must still exist too.
+        const res = await resolveResults(value.steps);
+        if (res.errors) return invalid(res.errors, 'A results sheet has expired. Please upload it again.');
+        const record = withCoverImageId({ ...value, steps: res.steps, registration: elig.registration });
         // The cover, the attachments' pages and PDFs must still exist.
         const missing = await missingUploads(record);
         if (missing) return invalid(missing.errors, missing.message);

@@ -13,6 +13,7 @@ import RegistrationBuilder, { toFormRegistration, toPayloadRegistration } from '
 import ProcessRegistrations from './process-registrations';
 import { describeIssues, jumpToIssue, IssueSummary } from './process-issues';
 import AttachmentsField from './attachments-field';
+import StageResultsField from './stage-results-field';
 
 // Admin → Website → Selection Process. Any number of processes (placement
 // drives, programme intakes…); each has a 16:9 cover, an ordered list of
@@ -32,6 +33,7 @@ const k = () => `s${++uid}`;
 const blankStep = () => ({
     k: k(), id: '', title: '', kicker: '', icon: 'form', gate: '', accent: false, isFinal: false,
     badges: [], summary: '', chipsLabel: '', chips: [], note: '', channels: [], outcome: '',
+    results: null, // { listId, fileName, count, columns, usnColumn, show, note } — the shortlist announced
 });
 
 const toFormStep = (s) => ({
@@ -421,6 +423,7 @@ export default function ProcessesManager({ processes, onChanged }) {
                                                     <span className="web-step-flags">
                                                         {s.accent && <span className="cat-status-pill is-open">Round</span>}
                                                         {s.isFinal && <span className="cat-status-pill is-coming-soon">Final</span>}
+                                                        {s.results?.listId && <span className="cat-status-pill is-open web-step-results">Results · {s.results.count}</span>}
                                                         {(s.badges[0]?.value) && <span className="web-step-date">{s.badges[0].value}</span>}
                                                     </span>
                                                     <span className="web-step-chevron" aria-hidden="true">{isOpen ? '▴' : '▾'}</span>
@@ -514,6 +517,15 @@ export default function ProcessesManager({ processes, onChanged }) {
                                                         <input id={`ws-o-${s.k}`} type="text" maxLength={L.outcome.max} placeholder="e.g. Students who clear Round 1 are shortlisted for Round 2." value={s.outcome} onChange={(e) => setStep(i, { outcome: e.target.value })} />
                                                         {f('outcome')}
                                                     </div>
+
+                                                    <StageResultsField
+                                                        id={`ws-r-${s.k}`}
+                                                        value={s.results}
+                                                        onChange={(results) => setStep(i, { results })}
+                                                        error={errors[`steps.${i}.results`]}
+                                                        noteError={errors[`steps.${i}.resultsNote`]}
+                                                        stageName={s.title}
+                                                    />
                                                 </div>
                                             )}
                                         </div>
