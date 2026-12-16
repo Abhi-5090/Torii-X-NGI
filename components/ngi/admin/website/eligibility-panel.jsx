@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAdmin } from '../admin-context';
 import { IconUpload, IconAlert } from '../../dashboard/dashboard-icons';
+import { IconPencil } from '../catalog/catalog-fields';
+import EligibilitySheetEditor from './eligibility-sheet-editor';
 
 // Admin → Website → Selection Process → Registration form → "Eligible
 // candidates only": drop the Excel of eligible candidates, say which column is
@@ -41,6 +43,8 @@ export default function EligibilityPanel({ value, onChange, errors = {}, registr
     const [busy, setBusy] = useState('');
     const [problem, setProblem] = useState('');
     const [over, setOver] = useState(false);
+    const [editing, setEditing] = useState(false);
+    const [edited, setEdited] = useState(false);
     const inputRef = useRef(null);
     const listId = value?.listId || '';
 
@@ -74,6 +78,7 @@ export default function EligibilityPanel({ value, onChange, errors = {}, registr
             const json = await res.json().catch(() => null);
             if (!res.ok || !json?.success) throw new Error(json?.message || 'Could not read that file.');
             setSummary(json.list);
+            setEdited(false);
             onChange(fromList(json.list, listId ? value : {}));
         } catch (e) {
             setProblem(e.message);
@@ -98,6 +103,18 @@ export default function EligibilityPanel({ value, onChange, errors = {}, registr
         } finally {
             setBusy('');
         }
+    };
+
+    // The edited sheet came back as an updated list: keep the admin's choices,
+    // following any column they renamed.
+    const applyEdit = (list, renames = {}) => {
+        const ren = (c) => (c && renames[c]) || c;
+        const keep = { ...value, nameColumn: ren(value.nameColumn), branchColumn: ren(value.branchColumn), showColumns: (value.showColumns || []).map(ren) };
+        setSummary(list);
+        onChange(fromList(list, keep));
+        setEditing(false);
+        setEdited(true);
+        setProblem('');
     };
 
     const set = (patch) => onChange({ ...value, ...patch });
@@ -142,9 +159,16 @@ export default function EligibilityPanel({ value, onChange, errors = {}, registr
                             </span>
                         </div>
                         <div className="web-elig-file-actions">
+                            <button type="button" className="dash-btn" id="wr-elig-edit" disabled={Boolean(busy)} onClick={() => setEditing(true)}><IconPencil /> Edit</button>
                             <button type="button" className="dash-btn" disabled={Boolean(busy)} onClick={() => inputRef.current?.click()}><IconUpload /> {busy === 'upload' ? 'Uploading…' : 'Replace'}</button>
                         </div>
                     </div>
+
+                    {edited && (
+                        <div className="web-elig-edited" role="status">
+                            List updated. Click <b>“Save Changes”</b> to put it live — until then students are checked against the list the process was last saved with.
+                        </div>
+                    )}
 
                     {summary && (summary.missingUsn > 0 || summary.duplicates?.length > 0) && (
                         <div className="web-elig-warn" role="status">
@@ -230,6 +254,15 @@ export default function EligibilityPanel({ value, onChange, errors = {}, registr
                         </div>
                     )}
                 </>
+            )}
+
+            {editing && listId && (
+                <EligibilitySheetEditor
+                    listId={listId}
+                    fileName={value.fileName}
+                    onApply={applyEdit}
+                    onClose={() => setEditing(false)}
+                />
             )}
 
             {(problem || err) && (

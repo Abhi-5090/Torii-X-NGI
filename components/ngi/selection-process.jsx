@@ -5,7 +5,25 @@ import { SelectionIcon } from './selection-icons';
 import { builtInProcesses } from '../../lib/site-view';
 import { toSiteProcess } from '../../lib/site-schema';
 import { formatClosesAt, formatOpensAt, liveRegistrationState } from '../../lib/process-form-schema';
+import dynamic from 'next/dynamic';
 import ProcessRegisterModal from './process-register-modal';
+
+// The attachment viewer (book page-turns) loads only when a student opens one.
+const AttachmentViewer = dynamic(() => import('./attachment-viewer'), { ssr: false });
+
+// On the cover: at most this many attachment chips; the rest behind "+N".
+const COVER_CHIPS = 2;
+
+const IconDoc = () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M9 13h6M9 17h4" />
+    </svg>
+);
+const IconPhoto = () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="9" cy="10" r="1.8" /><path d="m21 16-5-5-9 9" />
+    </svg>
+);
 
 // The selection process, drawn as a funnel rather than a plain timeline.
 //
@@ -152,25 +170,51 @@ function RegisterCta({ process, onRegister }) {
  * Everything written ON the cover, laid out on the NGI × ToriiMinds banner
  * template's own grid: the template keeps its logo row 6.5% in from the left
  * at 8.7–19% of the height, and the company logo in the middle 28–72%. So
- *   top right    — status badge (and "02/05" with several), on the logo row
+ *   top right    — the attachments (flyers, PDFs; and "02/05" with several), on the logo row
  *   bottom left  — name, subtitle and closing date, under the company logo
  *   bottom right — Register (open, or on hold: it then says when it opens)
  * all inset by the same 6.5% / 8.7% margins. Sizes are fractions of the cover
  * width, so the layout is identical on every screen — only smaller.
  */
-function CoverOverlay({ process: p, index, count, interactive, onRegister }) {
+function CoverOverlay({ process: p, index, count, interactive, onRegister, onOpen }) {
     const reg = p.registration;
     const state = useLiveState(reg);
     const closes = formatClosesAt(reg?.closesAt);
     const opens = formatOpensAt(reg?.opensAt);
+    const files = p.attachments || [];
     // Under the name: when it closes (open) or when it opens (on hold).
     const when = state === 'open' && closes ? `Closes ${closes}` : state === 'hold' ? (opens ? `Opens ${opens}` : 'Registrations opening soon') : '';
     return (
         <>
-            {(p.badge || count > 1) && (
+            {(files.length > 0 || count > 1) && (
                 <span className="ngi-sp-ov-top">
+                    {/* The admin's flyers / PDFs: each opens the viewer. */}
+                    {files.slice(0, COVER_CHIPS).map((a, j) => (
+                        <button
+                            key={a.id}
+                            type="button"
+                            className="ngi-sp-ov-file"
+                            tabIndex={interactive ? 0 : -1}
+                            onClick={(e) => { if (!interactive) return; e.stopPropagation(); onOpen(p, j); }}
+                            title={a.name}
+                            aria-label={`Open ${a.name} (${a.kind === 'pdf' ? `PDF, ${a.pages.length} page${a.pages.length === 1 ? '' : 's'}` : 'image'})`}
+                        >
+                            <span className="ngi-sp-ov-file-icon">{a.kind === 'pdf' ? <IconDoc /> : <IconPhoto />}</span>
+                            <span className="ngi-sp-ov-file-name">{a.name}</span>
+                        </button>
+                    ))}
+                    {files.length > COVER_CHIPS && (
+                        <button
+                            type="button"
+                            className="ngi-sp-ov-file is-more"
+                            tabIndex={interactive ? 0 : -1}
+                            onClick={(e) => { if (!interactive) return; e.stopPropagation(); onOpen(p, COVER_CHIPS); }}
+                            aria-label={`${files.length - COVER_CHIPS} more attachment${files.length - COVER_CHIPS === 1 ? '' : 's'}`}
+                        >
+                            +{files.length - COVER_CHIPS}
+                        </button>
+                    )}
                     {count > 1 && <span className="ngi-sp-ov-index">{String(index + 1).padStart(2, '0')}<small>/{String(count).padStart(2, '0')}</small></span>}
-                    {p.badge && <span className="ngi-sp-ov-badge">{p.badge}</span>}
                 </span>
             )}
             <span className="ngi-sp-ov-bottom">
@@ -219,7 +263,7 @@ function CoverOverlay({ process: p, index, count, interactive, onRegister }) {
 // switches without the rotation.
 const TURN_MS = 5200;
 
-function ProcessShowcase({ processes, active, onPick, onRegister }) {
+function ProcessShowcase({ processes, active, onPick, onRegister, onOpen }) {
     const n = processes.length;
     const multi = n > 1;
     const angle = 360 / n;
@@ -303,12 +347,12 @@ function ProcessShowcase({ processes, active, onPick, onRegister }) {
                             onClick={() => { if (swipe.current !== 'swiped' && i !== front) goTo(i); }}
                             aria-hidden={i === front ? undefined : 'true'}
                         >
-                            {/* The cover as uploaded — no tint. Name, subtitle, badge and
-                                Register sit on it in small glass pieces (CoverOverlay). */}
+                            {/* The cover as uploaded — no tint. Name, subtitle, attachments
+                                and Register sit on it in small glass pieces (CoverOverlay). */}
                             {p.cover
                                 ? <img src={p.cover} alt={p.name} draggable="false" loading={i === front ? 'eager' : 'lazy'} />
                                 : <span className="ngi-sp-cover-blank" aria-hidden="true" />}
-                            <CoverOverlay process={p} index={i} count={n} interactive={i === front} onRegister={onRegister} />
+                            <CoverOverlay process={p} index={i} count={n} interactive={i === front} onRegister={onRegister} onOpen={onOpen} />
                         </div>
                     ))}
                 </div>
@@ -350,6 +394,7 @@ const SelectionProcess = ({ processes }) => {
     const list = processes?.length ? processes : FALLBACK;
     const [active, setActive] = useState(0);
     const [registering, setRegistering] = useState(null);
+    const [viewing, setViewing] = useState(null); // { process, start }
     const process = list[active] || list[0];
     const steps = process.steps;
     const multi = list.length > 1;
@@ -495,6 +540,7 @@ const SelectionProcess = ({ processes }) => {
                     active={active}
                     onPick={(i) => { setActive(i); setActiveIdx(-1); }}
                     onRegister={setRegistering}
+                    onOpen={(p, start) => setViewing({ process: p, start })}
                 />
 
                 <div className="ngi-sp-meta" role="list">
@@ -635,6 +681,14 @@ const SelectionProcess = ({ processes }) => {
 
             {registering && (
                 <ProcessRegisterModal process={registering} onClose={() => setRegistering(null)} />
+            )}
+            {viewing && (
+                <AttachmentViewer
+                    processName={viewing.process.name}
+                    attachments={viewing.process.attachments}
+                    start={viewing.start}
+                    onClose={() => setViewing(null)}
+                />
             )}
         </section>
     );

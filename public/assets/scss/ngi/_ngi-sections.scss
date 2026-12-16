@@ -8976,7 +8976,7 @@
 }
 
 .ngi-sp .ngi-sp-ov-index,
-.ngi-sp .ngi-sp-ov-badge {
+.ngi-sp .ngi-sp-ov-file {
   display: inline-flex;
   align-items: center;
   height: clamp(20px, calc(var(--sp-face-w) * 0.034), 30px);
@@ -8989,11 +8989,59 @@
   border-radius: 999px;
 }
 
-.ngi-sp .ngi-sp-ov-badge {
+// An attachment (flyer / PDF): a frosted chip with the admin's name; opens the viewer.
+.ngi-sp .ngi-sp-ov-file {
+  gap: clamp(4px, calc(var(--sp-face-w) * 0.007), 7px);
+  max-width: calc(var(--sp-face-w) * 0.24);
+  padding-left: clamp(4px, calc(var(--sp-face-w) * 0.006), 6px);
+  font-family: inherit;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-weight: 700;
+  color: var(--ngi-heading);
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, background-color 0.2s ease;
+
+  &:hover {
+    background: var(--ngi-white);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+    transform: translateY(-1px);
+  }
+  &:active { transform: scale(0.97); }
+  &:focus-visible { outline: 2px solid var(--ngi-primary); outline-offset: 2px; }
+
+  &.is-more {
+    padding: 0 clamp(7px, calc(var(--sp-face-w) * 0.012), 11px);
+    color: var(--ngi-primary);
+  }
+}
+
+.ngi-sp .ngi-sp-ov-file-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: clamp(14px, calc(var(--sp-face-w) * 0.024), 21px);
+  height: clamp(14px, calc(var(--sp-face-w) * 0.024), 21px);
+  border-radius: 50%;
   color: var(--ngi-white);
   background: var(--ngi-gradient-primary);
-  box-shadow: 0 6px 16px rgba(226, 84, 76, 0.35);
+
+  svg { width: 62%; height: 62%; }
 }
+
+.ngi-sp .ngi-sp-ov-file-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Not the front face of the carousel: the chips are just pictures.
+.ngi-sp .ngi-sp-cover:not(.is-front) .ngi-sp-ov-file { pointer-events: none; }
 
 .ngi-sp .ngi-sp-ov-index {
   color: var(--ngi-heading);
@@ -10323,4 +10371,302 @@
 }
 @media (max-width: 575px) {
   .ngi-spr-overlay .ngi-spr-file-chip { flex-wrap: wrap; .ngi-spr-file-meta { flex-basis: calc(100% - 52px); } }
+}
+
+
+// ---------------------------------------------------------------
+// Attachment viewer (components/ngi/attachment-viewer.jsx)
+// A flyer is shown whole; a PDF of 2+ pages is a book whose pages turn in 3D
+// over the spine as they are dragged. Rendered into <body>, above the
+// registration popup.
+// ---------------------------------------------------------------
+.ngi-av-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2300;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(120% 90% at 50% 40%, rgba(30, 38, 62, 0.94), rgba(8, 11, 22, 0.97));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: var(--ngi-font-primary);
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ngi-av-overlay .ngi-av-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+  padding-top: max(14px, env(safe-area-inset-top, 0px));
+
+  @media (max-width: 575px) { padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top, 0px)); gap: 10px; }
+}
+
+.ngi-av-overlay .ngi-av-title {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+
+  strong {
+    font-family: var(--ngi-font-heading);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    @media (max-width: 575px) { font-size: 15px; }
+  }
+}
+
+.ngi-av-overlay .ngi-av-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ngi-av-overlay .ngi-av-meta {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.ngi-av-overlay .ngi-av-actions {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ngi-av-overlay .ngi-av-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  text-decoration: none;
+  background: var(--ngi-gradient-primary);
+  box-shadow: 0 8px 20px rgba(226, 84, 76, 0.3);
+  transition: transform 0.16s ease, filter 0.16s ease;
+
+  &:hover { color: #fff; filter: brightness(1.06); }
+  &:active { transform: scale(0.97); }
+  &.is-ghost { background: rgba(255, 255, 255, 0.1); box-shadow: none; border: 1px solid rgba(255, 255, 255, 0.18); }
+  &.is-ghost:hover { background: rgba(255, 255, 255, 0.16); }
+
+  @media (max-width: 575px) {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+    span { display: none; }
+  }
+}
+
+.ngi-av-overlay .ngi-av-close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.16s ease;
+
+  &:hover { background: rgba(255, 255, 255, 0.2); }
+  &:active { transform: scale(0.94); }
+  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+}
+
+// Several attachments: tabs under the header.
+.ngi-av-overlay .ngi-av-tabs {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 16px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+
+  @media (max-width: 575px) { justify-content: flex-start; }
+
+  button {
+    flex-shrink: 0;
+    max-width: 220px;
+    height: 32px;
+    padding: 0 14px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.75);
+    background: transparent;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+
+    &:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+    &.is-active { color: var(--ngi-heading); background: #fff; border-color: #fff; }
+  }
+}
+
+.ngi-av-overlay .ngi-av-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  // Room above and below for the turning page, which leans toward the viewer.
+  padding: 16px 72px 18px;
+
+  @media (max-width: 767px) { padding: 10px 14px 12px; }
+}
+
+.ngi-av-overlay .ngi-av-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// One page: shown whole, nothing moves.
+.ngi-av-overlay .ngi-av-single {
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+
+  img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+}
+
+// ── The book (drawn on a canvas — see FlipBook) ──
+.ngi-av-overlay .ngi-av-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;           // the page follows the finger; no scroll / zoom
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+
+  &:active { cursor: grabbing; }
+}
+
+// The book's shadow on the table; moved by FlipBook as the book opens / closes.
+.ngi-av-overlay .ngi-av-shadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 6px;
+  pointer-events: none;
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.5), 0 6px 16px rgba(0, 0, 0, 0.3);
+  will-change: transform;
+}
+
+// Big side arrows (desktop); the footer has small ones everywhere.
+.ngi-av-overlay .ngi-av-arrow {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition: background-color 0.16s ease, opacity 0.2s ease, transform 0.16s ease;
+
+  &:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+  &:active:not(:disabled) { transform: translateY(-50%) scale(0.94); }
+  &:disabled { opacity: 0; pointer-events: none; }
+  &.is-prev { left: -62px; }
+  &.is-next { right: -62px; }
+
+  @media (max-width: 767px) { display: none; }
+}
+
+.ngi-av-overlay .ngi-av-foot {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 4px 16px 16px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+}
+
+.ngi-av-overlay .ngi-av-step {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.16s ease;
+
+  &:hover { background: rgba(255, 255, 255, 0.18); }
+  &:active { transform: scale(0.94); }
+}
+
+.ngi-av-overlay .ngi-av-counter {
+  min-width: 130px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.ngi-av-overlay .ngi-av-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 2px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  pointer-events: none;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+
+  &.is-on { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ngi-av-overlay .ngi-av-hint { transition: none; }
 }

@@ -1,6 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // pdfjs-dist (draws PDF attachment pages in the admin's browser) has an
+  // optional Node-only `canvas` dependency that the browser build never uses.
+  webpack(config) {
+    config.resolve.alias = { ...config.resolve.alias, canvas: false };
+    return config;
+  },
   // The internal tools moved from /dashboard to /admin; old bookmarks still land.
   async redirects() {
     return [

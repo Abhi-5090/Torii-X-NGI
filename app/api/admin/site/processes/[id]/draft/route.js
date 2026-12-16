@@ -1,8 +1,8 @@
 import { isAuthenticated } from '../../../../../../../lib/dashboard-auth';
 import { getSelectionProcessesCollection } from '../../../../../../../lib/mongodb';
 import { sanitizeDraft } from '../../../../../../../lib/site-schema';
-import { toObjectId, claimImages, releaseImages } from '../../../../../../../lib/catalog-store';
-import { coverImageId, draftCoverImageId } from '../../../../../../../lib/site-store';
+import { toObjectId } from '../../../../../../../lib/catalog-store';
+import { settleUploads } from '../../../../../../../lib/site-store';
 import { json, unauthorized, readJson } from '../../../../../../../lib/catalog-admin';
 
 export const dynamic = 'force-dynamic';
@@ -28,10 +28,8 @@ export async function PUT(request, { params }) {
         if (!previous) return notFound();
         // A never-published process is listed under the draft's name.
         if (previous.unpublished && form.name.trim()) await collection.updateOne({ _id }, { $set: { name: form.name.trim() } });
-        const cover = coverImageId(form);
-        if (cover) await claimImages([cover]);
-        const old = draftCoverImageId(previous);
-        if (old && old !== cover) await releaseImages([old]);
+        // Keep the draft's cover / attachments; let go of what the previous draft used.
+        await settleUploads([form], [previous.draft?.form].filter(Boolean));
         return json({ success: true, savedAt: now });
     } catch (error) {
         console.error('[admin/site/processes/:id/draft] save failed:', error);
@@ -52,8 +50,7 @@ export async function DELETE(request, { params }) {
             // Nothing was ever published: discarding the draft removes the process.
             await collection.deleteOne({ _id, unpublished: true });
         }
-        const old = draftCoverImageId(previous);
-        if (old) await releaseImages([old]);
+        await settleUploads([], [previous.draft?.form].filter(Boolean));
         return json({ success: true, removed: Boolean(previous.unpublished) });
     } catch (error) {
         console.error('[admin/site/processes/:id/draft] discard failed:', error);

@@ -1,8 +1,8 @@
 import { isAuthenticated } from '../../../../../../lib/dashboard-auth';
 import { getSelectionProcessesCollection, getProcessRegistrationsCollection } from '../../../../../../lib/mongodb';
 import { validateProcess } from '../../../../../../lib/site-schema';
-import { toObjectId, findMissingImage, claimImages, releaseImages } from '../../../../../../lib/catalog-store';
-import { coverImageId, withCoverImageId, draftCoverImageId } from '../../../../../../lib/site-store';
+import { toObjectId } from '../../../../../../lib/catalog-store';
+import { withCoverImageId, missingUploads, settleUploads } from '../../../../../../lib/site-store';
 import { siteChanged } from '../../../../../../lib/site-admin';
 import { deleteProcessFiles } from '../../../../../../lib/registration-files';
 import { resolveEligibility } from '../../../../../../lib/eligibility-store';
@@ -29,20 +29,19 @@ export async function PUT(request, { params }) {
         const elig = await resolveEligibility(value.registration);
         if (elig.errors) return invalid(elig.errors, 'The eligibility list has expired. Please upload it again.');
         const record = withCoverImageId({ ...value, registration: elig.registration });
-        const cover = coverImageId(record);
-        if (cover && await findMissingImage([cover])) {
-            return invalid({ cover: 'This picture has expired. Please upload it again.' }, 'The cover picture has expired. Please upload it again.');
-        }
+        // The cover, the attachments' pages and PDFs must still exist.
+        const missing = await missingUploads(record);
+        if (missing) return invalid(missing.errors, missing.message);
         const collection = await getSelectionProcessesCollection();
         const previous = await collection.findOneAndUpdate(
             { _id },
-            { $set: { ...record, updatedAt: new Date() }, $unset: { draft: '', unpublished: '' } },
+            // `badge`: the old cover status badge, replaced by attachments.
+            { $set: { ...record, updatedAt: new Date() }, $unset: { draft: '', unpublished: '', badge: '' } },
             { returnDocument: 'before' }
         );
         if (!previous) return notFound();
-        if (cover) await claimImages([cover]);
-        const stale = [coverImageId(previous), draftCoverImageId(previous)].filter((x) => x && x !== cover);
-        if (stale.length) await releaseImages([...new Set(stale)]);
+        // Keep what the published version uses; let go of what the old version and its draft used.
+        await settleUploads([record], [previous, previous.draft?.form].filter(Boolean));
         siteChanged();
         return json({ success: true });
     } catch (error) {
@@ -85,14 +84,13 @@ export async function DELETE(request, { params }) {
     if (!_id) return notFound();
     try {
         const collection = await getSelectionProcessesCollection();
-        const doc = await collection.findOne({ _id }, { projection: { cover: 1, draft: 1 } });
+        const doc = await collection.findOne({ _id }, { projection: { cover: 1, attachments: 1, draft: 1 } });
         if (!doc) return notFound();
         const result = await collection.deleteOne({ _id });
         if (!result.deletedCount) return notFound();
         await (await getProcessRegistrationsCollection()).deleteMany({ processId: params.id });
         await deleteProcessFiles(params.id);
-        const pictures = [coverImageId(doc), draftCoverImageId(doc)].filter(Boolean);
-        if (pictures.length) await releaseImages([...new Set(pictures)]);
+        await settleUploads([], [doc, doc.draft?.form].filter(Boolean));
         siteChanged();
         return json({ success: true });
     } catch (error) {

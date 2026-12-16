@@ -2,8 +2,8 @@ import { isAuthenticated } from '../../../../../../lib/dashboard-auth';
 import { getSelectionProcessesCollection } from '../../../../../../lib/mongodb';
 import { sanitizeDraft } from '../../../../../../lib/site-schema';
 import { NO_REGISTRATION } from '../../../../../../lib/process-form-schema';
-import { uniqueKey, claimImages } from '../../../../../../lib/catalog-store';
-import { coverImageId } from '../../../../../../lib/site-store';
+import { uniqueKey } from '../../../../../../lib/catalog-store';
+import { settleUploads } from '../../../../../../lib/site-store';
 import { json, unauthorized, readJson } from '../../../../../../lib/catalog-admin';
 
 export const dynamic = 'force-dynamic';
@@ -26,7 +26,7 @@ export async function POST(request) {
         const result = await collection.insertOne({
             key: await uniqueKey(collection, name),
             name,
-            subtitle: '', badge: '', intro: '', cover: null,
+            subtitle: '', intro: '', cover: null, attachments: [],
             visible: false,
             unpublished: true,
             steps: [],
@@ -37,8 +37,7 @@ export async function POST(request) {
             createdAt: now,
             updatedAt: now,
         });
-        const cover = coverImageId(form);
-        if (cover) await claimImages([cover]);
+        await settleUploads([form]);
         return json({ success: true, id: String(result.insertedId), savedAt: now }, 201);
     } catch (error) {
         console.error('[admin/site/processes/draft] create failed:', error);

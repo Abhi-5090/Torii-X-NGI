@@ -11,14 +11,14 @@ import { IconAlert, IconCheckCircle } from '../../dashboard/dashboard-icons';
 // return — 'name', 'cover', 'steps.2.title', 'registration.fields.3.options' …
 // — so the client check and the server check produce the same list.
 
-const SECTIONS = ['Process details', 'Cover image', 'Stages', 'Registration form'];
+const SECTIONS = ['Process details', 'Cover image', 'Attachments', 'Stages', 'Registration form'];
 
 const TOP = {
     name: { section: 'Process details', field: 'Process name', target: 'wp-name' },
     subtitle: { section: 'Process details', field: 'Subtitle', target: 'wp-sub' },
-    badge: { section: 'Process details', field: 'Status badge', target: 'wp-badge' },
     intro: { section: 'Process details', field: 'Introduction', target: 'wp-name' },
     cover: { section: 'Cover image', field: 'Cover image (16:9)', target: 'wp-cover' },
+    attachments: { section: 'Attachments', field: 'Attachments', target: 'wp-att-add', fallback: 'wp-attachments' },
     steps: { section: 'Stages', field: 'Stages', target: 'wp-steps' },
     'registration.opensAt': { section: 'Registration form', field: 'Opens at', target: 'wr-opens' },
     'registration.closesAt': { section: 'Registration form', field: 'Closes at', target: 'wr-closes' },
@@ -69,7 +69,21 @@ export function describeIssues(errors = {}, form) {
             issues.push({ key, ...t, where: '', message, fallback: t.fallback || t.target, order: [SECTIONS.indexOf(t.section), -1, Object.keys(TOP).indexOf(key)] });
             continue;
         }
-        let m = /^steps\.(\d+)\.(\w+)$/.exec(key);
+        let m = /^attachments\.(\d+)\.(name|pages)$/.exec(key);
+        if (m) {
+            const i = Number(m[1]);
+            const a = form?.attachments?.[i];
+            issues.push({
+                key, section: 'Attachments', message,
+                where: `Attachment ${i + 1} · ${a?.name?.trim() || 'Untitled'}`,
+                field: m[2] === 'name' ? 'Name' : 'File',
+                target: `wa-name-${i}`,
+                fallback: 'wp-attachments',
+                order: [SECTIONS.indexOf('Attachments'), i, m[2] === 'name' ? 0 : 1],
+            });
+            continue;
+        }
+        m = /^steps\.(\d+)\.(\w+)$/.exec(key);
         if (m) {
             const i = Number(m[1]);
             const step = form?.steps?.[i];
@@ -81,7 +95,7 @@ export function describeIssues(errors = {}, form) {
                 target: step ? `ws-${def[2]}-${step.k}` : 'wp-steps',
                 fallback: step ? `ws-card-${step.k}` : 'wp-steps',
                 stepK: step?.k,
-                order: [2, i, STEP_FIELDS.indexOf(def)],
+                order: [SECTIONS.indexOf('Stages'), i, STEP_FIELDS.indexOf(def)],
             });
             continue;
         }
@@ -97,7 +111,7 @@ export function describeIssues(errors = {}, form) {
                 target: q ? `wf-${def[2]}-${q.k}` : 'wr-questions',
                 fallback: q ? `wf-card-${q.k}` : 'wr-questions',
                 questionK: q?.k,
-                order: [3, 100 + i, QUESTION_FIELDS.indexOf(def)],
+                order: [SECTIONS.indexOf('Registration form'), 100 + i, QUESTION_FIELDS.indexOf(def)],
             });
             continue;
         }

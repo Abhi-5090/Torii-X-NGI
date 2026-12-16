@@ -12,6 +12,7 @@ import { defaultRegistration, registrationState, formatClosesAt, formatOpensAt }
 import RegistrationBuilder, { toFormRegistration, toPayloadRegistration } from './registration-builder';
 import ProcessRegistrations from './process-registrations';
 import { describeIssues, jumpToIssue, IssueSummary } from './process-issues';
+import AttachmentsField from './attachments-field';
 
 // Admin → Website → Selection Process. Any number of processes (placement
 // drives, programme intakes…); each has a 16:9 cover, an ordered list of
@@ -42,10 +43,11 @@ const toFormStep = (s) => ({
     channels: s.channels || [],
 });
 
-const EMPTY = { name: '', subtitle: '', badge: '', intro: '', cover: null, visible: true, steps: [], registration: toFormRegistration(null) };
+const EMPTY = { name: '', subtitle: '', intro: '', cover: null, attachments: [], visible: true, steps: [], registration: toFormRegistration(null) };
 
 const toPayload = (f) => ({
-    name: f.name, subtitle: f.subtitle, badge: f.badge, intro: f.intro, cover: f.cover, visible: f.visible,
+    name: f.name, subtitle: f.subtitle, intro: f.intro, cover: f.cover, visible: f.visible,
+    attachments: f.attachments.map(({ id, name, kind, pages, file }) => ({ id, name, kind, pages, file: file || null })),
     registration: toPayloadRegistration(f.registration),
     steps: f.steps.map(({ k: _k, badges, ...s }) => ({ ...s, badges: badges.map(({ label, value, tone }) => ({ label, value, tone })) })),
 });
@@ -88,7 +90,8 @@ export default function ProcessesManager({ processes, onChanged }) {
     };
     /** The form for a process as published, or — when one is saved — its draft. */
     const formFrom = (src) => ({
-        name: src.name || '', subtitle: src.subtitle || '', badge: src.badge || '', intro: src.intro || '',
+        name: src.name || '', subtitle: src.subtitle || '', intro: src.intro || '',
+        attachments: (src.attachments || []).map((a) => ({ ...a, pages: a.pages || [], file: a.file || null })),
         cover: src.cover?.src ? { src: src.cover.src } : null, visible: src.visible !== false,
         steps: (src.steps || []).map(toFormStep),
         registration: toFormRegistration(src.registration),
@@ -319,17 +322,10 @@ export default function ProcessesManager({ processes, onChanged }) {
                                         <input id="wp-name" type="text" maxLength={L.name.max} placeholder="e.g. AI Ready Engineers" value={form.name} onChange={(e) => set({ name: e.target.value })} />
                                         {err('name')}
                                     </div>
-                                    <div className="evm-row">
-                                        <div className="ann-field">
-                                            <label htmlFor="wp-sub">Subtitle <span className="ann-optional">(under the name)</span></label>
-                                            <input id="wp-sub" type="text" maxLength={L.subtitle.max} placeholder="e.g. 2nd Year · 2029 Passouts" value={form.subtitle} onChange={(e) => set({ subtitle: e.target.value })} />
-                                            {err('subtitle')}
-                                        </div>
-                                        <div className="ann-field">
-                                            <label htmlFor="wp-badge">Status badge <span className="ann-optional">(cover, top right)</span></label>
-                                            <input id="wp-badge" type="text" maxLength={L.badge.max} placeholder="e.g. Ongoing" value={form.badge} onChange={(e) => set({ badge: e.target.value })} />
-                                            {err('badge')}
-                                        </div>
+                                    <div className="ann-field">
+                                        <label htmlFor="wp-sub">Subtitle <span className="ann-optional">(under the name)</span></label>
+                                        <input id="wp-sub" type="text" maxLength={L.subtitle.max} placeholder="e.g. 2nd Year · 2029 Passouts" value={form.subtitle} onChange={(e) => set({ subtitle: e.target.value })} />
+                                        {err('subtitle')}
                                     </div>
                                 </div>
                                 <div className="ann-field-stack">
@@ -352,14 +348,19 @@ export default function ProcessesManager({ processes, onChanged }) {
                                     onChange={(v) => set({ cover: v })}
                                     error={errors.cover}
                                     onUnauthorized={unauthorized}
-                                    help="Use the same banner template for every company — only the company logo changes. Any photo is cropped to 16:9 (1600 × 900) and shown as uploaded; the name, subtitle, badge and Register button are placed on it for you."
+                                    help="Use the same banner template for every company — only the company logo changes. Any photo is cropped to 16:9 (1600 × 900) and shown as uploaded; the name, subtitle, attachments and Register button are placed on it for you."
                                 />
                                 <div className="web-cover-preview" aria-hidden="true">
                                     <span className="web-cover-preview-label">On the website</span>
                                     {/* A small copy of the website's cover (same positions, same proportions). */}
                                     <div className={`web-cover-face${form.cover?.src ? '' : ' is-blank'}`}>
                                         {form.cover?.src && <img src={form.cover.src} alt="" />}
-                                        {form.badge && <span className="web-cover-face-badge">{form.badge}</span>}
+                                        {form.attachments.length > 0 && (
+                                            <span className="web-cover-face-files">
+                                                {form.attachments.slice(0, 2).map((a) => <span key={a.id}>{a.name || 'Untitled'}</span>)}
+                                                {form.attachments.length > 2 && <span>+{form.attachments.length - 2}</span>}
+                                            </span>
+                                        )}
                                         <span className="web-cover-face-bottom">
                                             <span className="web-cover-face-card">
                                                 <strong>{form.name || 'Process name'}</strong>
@@ -373,6 +374,19 @@ export default function ProcessesManager({ processes, onChanged }) {
                                     </div>
                                 </div>
                             </div>
+                        </section>
+
+                        <section className="cat-section">
+                            <h4 className="evm-section-title">
+                                Attachments <span className="ann-optional">(optional)</span>
+                                <span className="cat-section-note">Flyers, photos and PDFs — a partner agreement, a brochure… Shown on the cover (top right); students click one to open it. A PDF with more pages turns like a book.</span>
+                            </h4>
+                            <AttachmentsField
+                                value={form.attachments}
+                                onChange={(v) => set({ attachments: v })}
+                                errors={errors}
+                                onUnauthorized={unauthorized}
+                            />
                         </section>
 
                         <section className="cat-section" id="wp-steps">
@@ -562,7 +576,7 @@ export default function ProcessesManager({ processes, onChanged }) {
                                         : <span className="web-proc-square" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>}
                                     <div className="evm-card-info">
                                         <div className="evm-card-top">
-                                            {p.badge && !p.unpublished && <span className="cat-status-pill is-open">{p.badge}</span>}
+                                            {p.attachments?.length > 0 && !p.unpublished && <span className="cat-status-pill is-open">{n(p.attachments.length, 'attachment')}</span>}
                                             {p.unpublished
                                                 ? <span className="cat-status-pill is-coming-soon">Draft · not on the website</span>
                                                 : p.visible

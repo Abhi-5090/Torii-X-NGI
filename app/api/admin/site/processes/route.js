@@ -1,8 +1,8 @@
 import { isAuthenticated } from '../../../../../lib/dashboard-auth';
 import { getSelectionProcessesCollection } from '../../../../../lib/mongodb';
 import { validateProcess } from '../../../../../lib/site-schema';
-import { uniqueKey, findMissingImage, claimImages } from '../../../../../lib/catalog-store';
-import { coverImageId, withCoverImageId } from '../../../../../lib/site-store';
+import { uniqueKey } from '../../../../../lib/catalog-store';
+import { withCoverImageId, missingUploads, settleUploads } from '../../../../../lib/site-store';
 import { siteChanged } from '../../../../../lib/site-admin';
 import { resolveEligibility } from '../../../../../lib/eligibility-store';
 import { json, unauthorized, invalid, readJson } from '../../../../../lib/catalog-admin';
@@ -20,16 +20,15 @@ export async function POST(request) {
         const elig = await resolveEligibility(value.registration);
         if (elig.errors) return invalid(elig.errors, 'The eligibility list has expired. Please upload it again.');
         const record = withCoverImageId({ ...value, registration: elig.registration });
-        const cover = coverImageId(record);
-        if (cover && await findMissingImage([cover])) {
-            return invalid({ cover: 'This picture has expired. Please upload it again.' }, 'The cover picture has expired. Please upload it again.');
-        }
+        // The cover, the attachments' pages and PDFs must still exist.
+        const missing = await missingUploads(record);
+        if (missing) return invalid(missing.errors, missing.message);
         const collection = await getSelectionProcessesCollection();
         const last = await collection.find({}, { projection: { order: 1 } }).sort({ order: -1 }).limit(1).next();
         const now = new Date();
         const doc = { ...record, key: await uniqueKey(collection, value.name), order: (last?.order ?? -1) + 1, source: 'admin', createdAt: now, updatedAt: now };
         const result = await collection.insertOne(doc);
-        if (cover) await claimImages([cover]);
+        await settleUploads([record]);
         siteChanged();
         return json({ success: true, id: String(result.insertedId) }, 201);
     } catch (error) {
