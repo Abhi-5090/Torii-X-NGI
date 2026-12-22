@@ -622,7 +622,7 @@ const SelectionProcess = ({ processes }) => {
                                     </span>
 
                                     <article className="ngi-sp-card">
-                                        <header className={`ngi-sp-card-head${s.results && process.id ? ' has-results' : ''}`}>
+                                        <header className={`ngi-sp-card-head${s.results && process.id ? (s.isFinal ? ' has-results is-final' : ' has-results') : ''}`}>
                                             <div className="ngi-sp-card-head-text">
                                                 {s.kicker && <span className="ngi-sp-kicker">{s.kicker}</span>}
                                                 <h3 className="ngi-sp-title">
@@ -630,17 +630,22 @@ const SelectionProcess = ({ processes }) => {
                                                     {s.title}
                                                 </h3>
                                             </div>
-                                            {/* The shortlist of this stage, once the admin has announced it. */}
+                                            {/* The shortlist of this stage, once the admin has announced it.
+                                                On the FINAL stage it is the selection itself: the button reads
+                                                "Selected Students" and the list opens with confetti
+                                                (stage-results.jsx). Only the final stage does this. */}
                                             {s.results && process.id && (
                                                 <button
                                                     type="button"
-                                                    className="ngi-sp-results-btn"
-                                                    onClick={() => setResults({ processId: process.id, step: s })}
+                                                    className={`ngi-sp-results-btn${s.isFinal ? ' is-final' : ''}`}
+                                                    onClick={() => setResults({ processId: process.id, processName: process.name, step: s })}
                                                     aria-haspopup="dialog"
-                                                    aria-label={`Results of ${s.title} — ${s.results.count} shortlisted`}
+                                                    aria-label={s.isFinal
+                                                        ? `Selected students of ${process.name} — ${s.results.count} selected`
+                                                        : `Results of ${s.title} — ${s.results.count} shortlisted`}
                                                 >
                                                     <span className="ngi-sp-results-icon" aria-hidden="true"><IconResults /></span>
-                                                    <span>Results</span>
+                                                    <span>{s.isFinal ? 'Selected Students' : 'Results'}</span>
                                                     {s.results.count > 0 && <b aria-hidden="true">{s.results.count.toLocaleString('en-IN')}</b>}
                                                 </button>
                                             )}
@@ -709,7 +714,14 @@ const SelectionProcess = ({ processes }) => {
             )}
             <AnimatePresence>
                 {results && (
-                    <StageResults key={`${results.processId}/${results.step.id}`} processId={results.processId} step={results.step} onClose={() => setResults(null)} />
+                    <StageResults
+                        key={`${results.processId}/${results.step.id}`}
+                        processId={results.processId}
+                        processName={results.processName}
+                        step={results.step}
+                        final={Boolean(results.step.isFinal)}
+                        onClose={() => setResults(null)}
+                    />
                 )}
             </AnimatePresence>
             {viewing && (

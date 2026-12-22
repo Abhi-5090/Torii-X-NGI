@@ -42,7 +42,7 @@ const fromList = (list, keep = null) => {
     };
 };
 
-export default function StageResultsField({ id, value, onChange, error, noteError, stageName }) {
+export default function StageResultsField({ id, value, onChange, error, noteError, stageName, isFinal = false }) {
     const { unauthorized } = useAdmin();
     const [summary, setSummary] = useState(null);
     const [busy, setBusy] = useState(false);
@@ -115,7 +115,9 @@ export default function StageResultsField({ id, value, onChange, error, noteErro
 
     return (
         <div className="ann-field web-res" id={id}>
-            <label>Results <span className="ann-optional">(optional — the students shortlisted in this stage)</span></label>
+            {/* The final stage's list is the selection itself — on the website its
+                button reads “Selected Students” and opens with confetti (stage-results.jsx). */}
+            <label>{isFinal ? 'Selected Students' : 'Results'} <span className="ann-optional">{isFinal ? '(optional — the final list; on the website it opens with a confetti reveal)' : '(optional — the students shortlisted in this stage)'}</span></label>
             <input ref={inputRef} type="file" accept=".xlsx,.csv,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden onChange={(e) => upload(e.target.files?.[0])} />
 
             {!listId && (
@@ -131,7 +133,7 @@ export default function StageResultsField({ id, value, onChange, error, noteErro
                 >
                     <span className="web-elig-drop-icon"><IconUpload /></span>
                     <strong>{busy ? 'Reading the sheet…' : 'Drop the results Excel here'}</strong>
-                    <span>or click to choose · .xlsx or .csv · a “Results” button then shows on this stage</span>
+                    <span>or click to choose · .xlsx or .csv · {isFinal ? 'a “Selected Students” button then shows on this stage' : 'a “Results” button then shows on this stage'}</span>
                 </div>
             )}
 

@@ -63,6 +63,21 @@
   --ngi-warning:             #F59E0B;
   --ngi-info:                #0EA5E9;
   --ngi-info-strong:         #0369A1;                  // info text on its tint (admin events notes)
+  --ngi-star:                #F5B301;                  // gold: the stars in the final-stage reveal
+
+  // ── Celebration — the final stage's "Selected Students" reveal ──
+  // Gold into the brand coral: the one place the site turns festive. Used by
+  // the button on the final stage and the list it opens (stage-results.jsx);
+  // the confetti itself reads the brand tokens above (celebrate.js).
+  --ngi-celebrate-gradient:  linear-gradient(115deg, #F5B301 0%, #F2A63B 36%, #ED7236 66%, #E2544C 100%);
+  --ngi-celebrate-text:      linear-gradient(90deg, #E2544C 0%, #ED7236 55%, #D98A12 100%); // heading text: no pale gold, it sits on cream
+  --ngi-celebrate-tint:      #FFF8E6;                  // gold wash behind the heading / message
+  --ngi-celebrate-border:    rgba(245, 179, 1, 0.42);  // gold hairline
+  --ngi-celebrate-glow:      0 10px 26px rgba(237, 114, 54, 0.34);
+  --ngi-celebrate-glow-big:  0 30px 80px rgba(15, 23, 42, 0.34), 0 0 0 1px rgba(245, 179, 1, 0.28), 0 18px 60px rgba(245, 179, 1, 0.22);
+  --ngi-celebrate-ring:      rgba(245, 179, 1, 0.55);  // the pulsing rings round the trophy
+  --ngi-celebrate-sheen:     rgba(255, 255, 255, 0.55);
+  --ngi-celebrate-chip:      rgba(255, 255, 255, 0.24);  // the icon disc on the gold button
 
   // ── WhatsApp ──
   --ngi-whatsapp:            #25D366;

@@ -2,11 +2,19 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
+import { celebrate } from './celebrate';
 
 // The "Results" of a stage on the website: the students shortlisted in it, as
 // the admin uploaded them (Admin → Website → Selection Process → stage →
 // Results). Opens over the page; a click outside the card, Esc or × closes it.
+//
+// The FINAL stage's list is the selection itself, so it is revealed as
+// one (`final`): confetti from both corners first (celebrate.js), then the
+// card arrives a beat later with a celebratory heading, and the names cascade
+// in one after another. Every earlier stage opens plainly — a shortlist is a
+// step, not the finish line. Under prefers-reduced-motion there is no confetti
+// and no cascade: the list simply opens.
 
 const CAP = 500; // rows drawn without a search — a search finds anyone
 const cache = new Map(); // `${processId}/${stepId}` → the reply, for this visit
@@ -23,13 +31,24 @@ const IconResults = () => (
     </svg>
 );
 
+const IconStar = () => (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+        <path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z" />
+    </svg>
+);
+
+// Rows that cascade in on the final list (the rest are on screen at once).
+const CASCADE_ROWS = 28;
+const CASCADE_STEP_MS = 55;
+const CASCADE_START_MS = 380;
+
 const IconSearch = () => (
     <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
     </svg>
 );
 
-export default function StageResults({ processId, step, onClose }) {
+export default function StageResults({ processId, step, onClose, final = false, processName = '' }) {
     const key = `${processId}/${step.id}`;
     const [data, setData] = useState(() => cache.get(key) || null);
     const [problem, setProblem] = useState('');
@@ -39,6 +58,11 @@ export default function StageResults({ processId, step, onClose }) {
     const closeRef = useRef(onClose);
     closeRef.current = onClose;
     const closeBtn = useRef(null);
+    const reduce = useReducedMotion();
+    const celebrating = final && !reduce;
+    // The cascade runs once, when the list first lands; a search afterwards
+    // shows its matches at once.
+    const [cascade, setCascade] = useState(celebrating);
 
     useEffect(() => {
         setMounted(true);
@@ -54,6 +78,17 @@ export default function StageResults({ processId, step, onClose }) {
             if (back && typeof back.focus === 'function') back.focus({ preventScroll: true });
         };
     }, []);
+
+    // The final list: confetti the moment it opens (each time it is opened).
+    useEffect(() => {
+        if (celebrating) celebrate();
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    useEffect(() => {
+        if (!cascade || !data) return undefined;
+        const t = window.setTimeout(() => setCascade(false), CASCADE_START_MS + CASCADE_ROWS * CASCADE_STEP_MS + 700);
+        return () => window.clearTimeout(t);
+    }, [cascade, data]);
 
     useEffect(() => {
         if (data) return undefined;
@@ -102,15 +137,48 @@ export default function StageResults({ processId, step, onClose }) {
             transition={{ duration: 0.2 }}
         >
             <motion.div
-                className="ngi-res-dialog"
+                className={`ngi-res-dialog${final ? ' is-final' : ''}`}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="ngi-res-title"
-                initial={{ opacity: 0, y: 24, scale: 0.98 }}
+                initial={celebrating ? { opacity: 0, y: 46, scale: 0.9 } : { opacity: 0, y: 24, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 16, scale: 0.98 }}
-                transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                // Its own timing: the entrance spring (and its delay) must not slow the close.
+                exit={{ opacity: 0, y: 16, scale: 0.98, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
+                transition={celebrating
+                    // A beat after the first confetti, with a little overshoot.
+                    ? { delay: 0.22, type: 'spring', stiffness: 260, damping: 22, mass: 0.9 }
+                    : { duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
             >
+                {final ? (
+                    <header className="ngi-res-head is-final">
+                        {/* Pressing the trophy throws the confetti again. */}
+                        <button
+                            type="button"
+                            className="ngi-res-badge is-final"
+                            onClick={() => { if (!reduce) celebrate(); }}
+                            aria-label="Celebrate again"
+                            title="Celebrate again"
+                        >
+                            <IconResults />
+                            <i aria-hidden="true" /><i aria-hidden="true" />
+                        </button>
+                        <div className="ngi-res-head-text">
+                            <span className="ngi-res-kicker">
+                                <IconStar />{step.kicker ? `${step.kicker} · Final Selection` : 'Final Selection'}
+                            </span>
+                            <h3 id="ngi-res-title">Selected Students</h3>
+                            <p className="ngi-res-meta">
+                                <b>{count.toLocaleString('en-IN')}</b> {count === 1 ? 'student' : 'students'} selected
+                                {processName && <> for <strong>{processName}</strong></>}
+                                {announced && <> · Announced {announced}</>}
+                            </p>
+                        </div>
+                        <button type="button" ref={closeBtn} className="ngi-res-close" onClick={onClose} aria-label="Close the list">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                        </button>
+                    </header>
+                ) : (
                 <header className="ngi-res-head">
                     <span className="ngi-res-badge" aria-hidden="true"><IconResults /></span>
                     <div className="ngi-res-head-text">
@@ -125,8 +193,14 @@ export default function StageResults({ processId, step, onClose }) {
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
                     </button>
                 </header>
+                )}
 
-                {note && <p className="ngi-res-note">{note}</p>}
+                {/* The final list always carries a message: the admin's, or a congratulation. */}
+                {(note || final) && (
+                    <p className={`ngi-res-note${final ? ' is-final' : ''}`}>
+                        {note || `Congratulations to every student selected${processName ? ` for ${processName}` : ''} — welcome aboard!`}
+                    </p>
+                )}
 
                 {data && rows.length > 6 && (
                     <label className="ngi-res-search">
@@ -161,8 +235,12 @@ export default function StageResults({ processId, step, onClose }) {
                                 <tr><th scope="col" className="ngi-res-n">#</th>{data.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr>
                             </thead>
                             <tbody>
-                                {shown.slice(0, searching ? shown.length : CAP).map(({ n, cells }) => (
-                                    <tr key={n}>
+                                {shown.slice(0, searching ? shown.length : CAP).map(({ n, cells }, i) => (
+                                    <tr
+                                        key={n}
+                                        className={cascade ? 'is-cascade' : undefined}
+                                        style={cascade ? { animationDelay: `${CASCADE_START_MS + Math.min(i, CASCADE_ROWS) * CASCADE_STEP_MS}ms` } : undefined}
+                                    >
                                         <td className="ngi-res-n">{n}</td>
                                         {cells.map((c, j) => <td key={data.columns[j]}>{c || '—'}</td>)}
                                     </tr>

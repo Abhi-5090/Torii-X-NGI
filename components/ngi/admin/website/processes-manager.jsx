@@ -525,6 +525,7 @@ export default function ProcessesManager({ processes, onChanged }) {
                                                         error={errors[`steps.${i}.results`]}
                                                         noteError={errors[`steps.${i}.resultsNote`]}
                                                         stageName={s.title}
+                                                        isFinal={s.isFinal}
                                                     />
                                                 </div>
                                             )}
